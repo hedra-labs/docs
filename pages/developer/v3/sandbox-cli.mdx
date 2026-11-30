@@ -14,6 +14,8 @@ A sandbox is a container with GPUs that runs in Hedra's cloud and is paid per GP
 
 `hedra-cli sandbox gpus` lists the models your workspace can run, each with its memory, its price per GPU-hour after your workspace's discount, and whether one is free right now. The examples below set `GPU` to one of them, such as `b300:1`.
 
+A sandbox can also run with no GPU, paid per hour for its CPU cores and memory; see [Create a sandbox with no GPU](#create-a-sandbox-with-no-gpu).
+
 The B300 and the RTX PRO 6000 need an image built for their architecture, such as the CUDA 13 build `pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime` in the examples below. `pytorch/pytorch:latest` currently points to an older build, whose PyTorch finds these GPUs but warns that it cannot run on them.
 
 ## Before you start
@@ -140,6 +142,81 @@ hedra-cli sandbox create --name dev --gpu "$GPU" --image pytorch/pytorch:2.15.0-
 ```
 
 The command returns once the sandbox is created. Its instances may still be starting: check with `get`.
+
+## Create a sandbox with no GPU
+
+A sandbox created without `gpu` has no GPU. It is paid per hour for its CPU cores and memory, from your API wallet.
+
+Sandboxes with no GPU are not available to every workspace. Where they are not, the create answers 400 on `gpu` with one of these messages:
+
+- `gpu is required; GET /v3/sandboxes/gpus lists the GPU models.`
+- `Sandboxes with no GPU are not available to this workspace; GET /v3/sandboxes/gpus lists the GPU models.`
+
+Create one over the API: send `POST /v3/sandboxes` with a key that holds `sandboxes:write`, and leave `gpu` out:
+
+```bash
+curl -X POST https://api.hedra.com/v3/sandboxes \
+  -H "Authorization: Key $HEDRA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "worker",
+    "image": "python:3.12-slim",
+    "command": ["python", "-u", "worker.py"],
+    "resources": {"cpu": 2, "memory_gb": 4},
+    "ttl_seconds": 28800
+  }'
+```
+
+The answer is the sandbox, as for any create. Its `gpu` and `gpu_model` are null, and they stay null on every later read of it.
+
+### Sizes
+
+`resources.cpu` and `resources.memory_gb` together name one of five sizes:
+
+| `resources.cpu` | `resources.memory_gb` | Price per hour |
+| --- | --- | --- |
+| 1 | 2 | $0.0828 |
+| 2 | 4 | $0.1656 |
+| 4 | 8 | $0.3312 |
+| 8 | 16 | $0.6624 |
+| 16 | 32 | $1.3248 |
+
+- A request that leaves both out, or leaves `resources` out, gets the smallest size: 1 core and 2 GB.
+- A request that sends one of the two gets the size that value names: `{"cpu": 4}` is 4 cores and 8 GB, and `{"memory_gb": 16}` is 8 cores and 16 GB.
+- A request whose values name no size is refused. `{"cpu": 3}` and `{"cpu": 2, "memory_gb": 8}` are both refused.
+
+`resources.scratch_gb` is the sandbox's disk space in GB. It is 10 when the request leaves it out, and at most 20.
+
+### Price
+
+A sandbox with no GPU costs $0.0504 per CPU core-hour and $0.0162 per GB of memory per hour, at the size it runs at. Scratch disk is not priced, up to its 20 GB cap.
+
+For example, 2 cores and 4 GB cost 2 × $0.0504 + 4 × $0.0162 = $0.1656 an hour. The sandbox's `billing.usd_per_hour` shows the rate.
+
+- Your workspace's discount does not apply to these two rates.
+- The sandbox is always paid from the API wallet: its `billing_mode` is `lease`, also when your workspace has a capacity reservation.
+- The sandbox holds none of your workspace's GPU quota.
+
+### What the create refuses
+
+Without `gpu`, the create answers 400 for each of the following. The error names the field in `param` and in `details`.
+
+| Field | Refused when | Message |
+| --- | --- | --- |
+| `replicas` | It is above 1 | `replicas must be 1 for a sandbox with no gpu.` |
+| `secrets` | It lists a name | `secrets is not available to a sandbox with no gpu.` |
+| `env.<key>` | Its value is `{"ref": NAME}` and `NAME` is a Secret your workspace holds | `env.<key> names a Secret, which is not available to a sandbox with no gpu; send the value itself or name a Config.` |
+| `ports.<index>.health` | It is set | `ports.<index>.health is not available to a sandbox with no gpu.` |
+| `egress` | It is anything other than `{"mode": "all"}` | `egress must be {"mode": "all"} for a sandbox with no gpu.` |
+| `resources.shm_gb` | It is set, with a `resources.memory_gb` at least as large | `resources.shm_gb is not available to a sandbox with no gpu.` |
+| `resources.cpu` or `resources.memory_gb` | The two name no size | `resources.cpu and resources.memory_gb must be one of the sizes a sandbox with no gpu may be: 1 core and 2 GB, 2 cores and 4 GB, 4 cores and 8 GB, 8 cores and 16 GB, 16 cores and 32 GB. One left out takes the size the other names.` |
+| `resources.scratch_gb` | It is above 20 | `resources.scratch_gb must be at most 20, the most GB of scratch disk a sandbox with no gpu may have.` |
+
+For a pair that names no size, the error names the field sent alone. When both are sent, it names `resources.memory_gb` if `resources.cpu` is the core count of some size, and `resources.cpu` otherwise. The `allowed` list in `details` holds the values that field can take.
+
+### Ports
+
+The create accepts `ports` without `gpu`. The sandbox's `internet_url` can be null; send requests to its `url` then, as [Reach a sandbox's URL](#reach-a-sandboxs-url) describes.
 
 ## List, inspect and stop
 
@@ -330,7 +407,7 @@ It then stops accepting connections, prints the error line, and exits with that 
 
 ## Reach a sandbox's URL
 
-A sandbox created with `--ports` serves that port at its `url`, and on a GPU model with a public address also at its `internet_url`. Send requests to `internet_url` when it is set, and to `url` when it is null; `hedra-cli sandbox get --sandbox train --format json` prints both. Any client that reaches the address can call the port, so any authentication is your server's own.
+A sandbox created with `--ports` serves that port at its `url`, and on a GPU model with a public address also at its `internet_url`. Send requests to `internet_url` when it is set, and to `url` when it is null; `hedra-cli sandbox get --sandbox train --format json` prints both. Any client that reaches the address can call the port, so any authentication is your server's own. The `internet_url` of a [sandbox with no GPU](#create-a-sandbox-with-no-gpu) can be null too.
 
 To require an endpoint token as well, create the sandbox with `--ports '{"port": 8888, "auth": "token"}'`. Each request to the port then needs a token, which `token` mints:
 
