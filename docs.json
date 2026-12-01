@@ -477,6 +477,18 @@
     {
       "source": "/pages/app/content-creation/elements-401-world-builders",
       "destination": "/pages/app/getting-started/references-and-elements"
+    },
+    {
+      "source": "/pages/studio/getting-started/video-models",
+      "destination": "/pages/app/getting-started/video-models"
+    },
+    {
+      "source": "/pages/studio/billing/cancel-subscription",
+      "destination": "/pages/app/billing/cancel-subscription"
+    },
+    {
+      "source": "/model-catalog",
+      "destination": "/pages/developer/v3/model-catalog"
     }
   ],
   "navbar": {
