@@ -39,9 +39,9 @@ Sign in with:
 hedra-cli auth login
 ```
 
-The key `auth login` stores holds `all`, which covers every scope, the three sandbox scopes and scopes Hedra adds later included, whatever your role in the workspace. Running `auth login` again, or `hedra-cli workspaces select`, renews the key you already hold, or mints a new one, with `all`.
+The key `auth login` stores holds `all`, which covers every scope, the three sandbox scopes and scopes Hedra adds later included, whatever your role in the workspace. `auth login` binds that key to a workspace, so an account with none gets an error saying it has no Hedra workspace. Running `auth login` again, or `hedra-cli workspaces select`, renews the key you already hold, or mints a new one, with `all`.
 
-A key you mint yourself holds the sandbox scopes when it lists them or holds `all`. On the console's [API keys page](https://www.hedra.com/develop/api-keys), any workspace member can mint a personal key that holds `all`, the default, or that lists the scopes they pick. `hedra-cli keys create` needs a key that holds `keys:manage`, which the `auth login` key holds through `all`, and can grant only scopes that key holds. Only a workspace owner or admin, or the member who pays for the workspace, can mint a service key. A key minted before key scopes existed holds `all`.
+A key you mint yourself holds the sandbox scopes when it lists them or holds `all`. On the console's [API keys page](https://www.hedra.com/develop/api-keys), any workspace member can mint a personal key that holds `all`, the default, or that lists the scopes they pick. `hedra-cli keys create` needs a key that holds `keys:manage`, which the `auth login` key holds through `all`, and can grant only scopes that key holds. A workspace owner or admin, the workspace's payer, or one of the workspace's service keys that holds `keys:manage` can mint a service key. A key minted before key scopes existed holds `all`.
 
 A key in `HEDRA_API_KEY` takes precedence over the one `auth login` stored, so CI and agents can use a key of their own:
 
