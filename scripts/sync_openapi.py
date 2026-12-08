@@ -55,6 +55,80 @@ def merge(target: dict[str, Any], override: dict[str, Any]) -> None:
             target[key] = value
 
 
+SCHEMA_REF_PREFIX = "#/components/schemas/"
+
+
+def _direct_schema_refs(node: Any) -> set[str]:
+    refs: set[str] = set()
+    if isinstance(node, dict):
+        ref = node.get("$ref")
+        if isinstance(ref, str) and ref.startswith(SCHEMA_REF_PREFIX):
+            refs.add(ref[len(SCHEMA_REF_PREFIX) :])
+        for value in node.values():
+            refs.update(_direct_schema_refs(value))
+    elif isinstance(node, list):
+        for item in node:
+            refs.update(_direct_schema_refs(item))
+    return refs
+
+
+def _transitive_schema_refs(
+    roots: set[str], schemas: dict[str, Any]
+) -> set[str]:
+    seen: set[str] = set()
+    stack = list(roots)
+    while stack:
+        name = stack.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        schema = schemas.get(name)
+        if schema is not None:
+            stack.extend(_direct_schema_refs(schema) - seen)
+    return seen
+
+
+def apply_exclude_paths(
+    document: dict[str, Any], excluded_paths: list[str]
+) -> None:
+    """Remove excluded paths and any component schemas only they referenced."""
+    paths = document.get("paths")
+    if not isinstance(paths, dict):
+        return
+
+    removed_ops: list[Any] = []
+    for path in excluded_paths:
+        removed = paths.pop(path, None)
+        if removed is not None:
+            removed_ops.append(removed)
+
+    if not removed_ops:
+        return
+
+    components = document.get("components")
+    if not isinstance(components, dict):
+        return
+    schemas = components.get("schemas")
+    if not isinstance(schemas, dict):
+        return
+
+    removed_refs = _transitive_schema_refs(
+        _direct_schema_refs(removed_ops), schemas
+    )
+    remaining_roots: set[str] = set()
+    for key, value in document.items():
+        if key == "components":
+            for comp_key, comp_value in value.items():
+                if comp_key != "schemas":
+                    remaining_roots.update(_direct_schema_refs(comp_value))
+        else:
+            remaining_roots.update(_direct_schema_refs(value))
+
+    still_used = _transitive_schema_refs(remaining_roots, schemas)
+    for name in removed_refs - still_used:
+        schemas.pop(name, None)
+
+
 def apply_tag_order(document: dict[str, Any], order: list[str]) -> None:
     """Reorder the top-level tags array without pinning upstream tag content.
 
@@ -78,7 +152,14 @@ def main() -> None:
         raise ValueError("OpenAPI overrides must contain a JSON object")
 
     tag_order = overrides.pop("x-tag-order", None)
+    exclude_paths = overrides.pop("x-exclude-paths", None)
     merge(document, overrides)
+    if exclude_paths is not None:
+        if not isinstance(exclude_paths, list) or not all(
+            isinstance(path, str) for path in exclude_paths
+        ):
+            raise ValueError("x-exclude-paths must be a list of path strings")
+        apply_exclude_paths(document, exclude_paths)
     if tag_order is not None:
         if not isinstance(tag_order, list) or not all(
             isinstance(name, str) for name in tag_order
