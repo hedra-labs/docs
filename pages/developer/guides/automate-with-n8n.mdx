@@ -70,71 +70,6 @@ This workflow generates a daily image from a prompt.
 
 ---
 
-## Example: Avatar video from text input
-
-This workflow takes a text input, generates speech, and creates an avatar video.
-
-### Node 1: Manual Trigger / Webhook
-
-Start the workflow manually or via a webhook with a `text` field in the body.
-
-### Node 2: Upload Portrait Image
-
-If you have a fixed portrait, upload it once and reuse the asset ID. Otherwise, create and upload:
-
-- **Type:** HTTP Request
-- **Method:** `POST`
-- **URL:** `https://api.hedra.com/web-app/public/assets`
-- **Body (JSON):**
-
-```json
-{
-  "name": "portrait.png",
-  "type": "image"
-}
-```
-
-### Node 3: Upload File
-
-- **Type:** HTTP Request
-- **Method:** `POST`
-- **URL:** `https://api.hedra.com/web-app/public/assets/{{ $json.id }}/upload`
-- **Authentication:** Header Auth → Hedra API Key
-- **Body:** Form-Data, attach your portrait image file
-
-### Node 4: Generate Avatar Video with Inline TTS
-
-Use `audio_generation` to skip a separate TTS step:
-
-- **Type:** HTTP Request
-- **Method:** `POST`
-- **URL:** `https://api.hedra.com/web-app/public/generations`
-- **Body (JSON):**
-
-```json
-{
-  "type": "video",
-  "model_slug": "together/hedra-avatar",
-  "start_keyframe_id": "{{ $('Upload Portrait Image').item.json.id }}",
-  "audio_generation": {
-    "type": "text_to_speech",
-    "voice_id": "f412c62f-e94f-41c0-bfc6-97f63289941c",
-    "text": "{{ $('Manual Trigger').item.json.text }}"
-  },
-  "generated_video_inputs": {
-    "text_prompt": "A person speaking to the camera",
-    "aspect_ratio": "9:16",
-    "resolution": "540p"
-  }
-}
-```
-
-### Node 5: Poll Until Complete
-
-Use a **Wait** + **HTTP Request** + **If** loop (same pattern as the image example above) to poll `GET /generations/{id}/status` until `status` is `"complete"`.
-
----
-
 ## Polling pattern
 
 Most Hedra generations are asynchronous. Use this reusable polling pattern in your n8n workflows:
@@ -148,7 +83,7 @@ Most Hedra generations are asynchronous. Use this reusable polling pattern in yo
 ```
 
 <Tip>
-  For short generations (images, TTS), a 15-second wait is usually enough. For long-form avatar videos, use 60-second intervals and check the `progress` field (0-1) in the status response.
+  For short generations (images, TTS), a 15-second wait is usually enough. For video generations, use 60-second intervals and check the `progress` field (0-1) in the status response.
 </Tip>
 
 ## Tips
