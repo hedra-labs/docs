@@ -151,8 +151,6 @@
                   "POST /models/grok-imagine-20",
                   "POST /models/grok-video",
                   "POST /models/happy-horse",
-                  "POST /models/hedra-avatar",
-                  "POST /models/hedra-character-3",
                   "POST /models/heygen-photo-avatar-4",
                   "POST /models/hidream-o1-image",
                   "POST /models/ideogram-v2",
