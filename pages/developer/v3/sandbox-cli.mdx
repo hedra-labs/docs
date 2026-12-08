@@ -41,7 +41,7 @@ hedra-cli auth login
 
 A key `auth login` mints holds `all`, which covers every scope, the three sandbox scopes and scopes Hedra adds later included, whatever your role in the workspace. Running `auth login` again, or `hedra-cli workspaces select`, renews the key you already hold, which keeps the scopes it was minted with, or mints a new one that holds `all`. A login key minted before login keys held `all` lacks `keys:manage`: run `hedra-cli auth logout` and then `hedra-cli auth login` to replace it with one that holds `all`.
 
-A key you mint yourself holds the sandbox scopes when it lists them or holds `all`. On the console's [API keys page](https://www.hedra.com/develop/api-keys), any workspace member can mint a personal key that holds `all`, the default, or that lists the scopes they pick. `hedra-cli keys create` needs a key that holds `keys:manage`, which a newly minted `auth login` key holds through `all`, and can grant only scopes that key holds. A workspace owner or admin, the workspace's payer, or one of the workspace's service keys that holds `keys:manage` can mint a service key. A key minted before key scopes existed holds `all`.
+A key you mint yourself holds the sandbox scopes when it lists them or holds `all`. You mint and rotate keys on the console's [API keys page](https://www.hedra.com/develop/api-keys), where any workspace member can mint a personal key that holds `all`, the default, or that lists the scopes they pick, and a workspace owner or admin, or the workspace's payer, can mint a service key. A key minted before key scopes existed holds `all`.
 
 A key in `HEDRA_API_KEY` takes precedence over the one `auth login` stored, so CI and agents can use a key of their own:
 
