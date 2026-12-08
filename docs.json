@@ -611,6 +611,62 @@
     {
       "source": "/pages/developer/v3/migrate-from-v2.md",
       "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/edit-videos-in-composer",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/edit-videos-in-composer.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/elements-301-production-workflows",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/elements-301-production-workflows.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/elements-401-world-builders",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/elements-401-world-builders.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/account/creator-program",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/account/creator-program.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/billing/cancel-subscription",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/billing/cancel-subscription.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/billing/how-credits-work",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/billing/how-credits-work.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/getting-started/video-models",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/getting-started/video-models.md",
+      "destination": "https://www.hedra.com/support"
     }
   ],
   "navbar": {
