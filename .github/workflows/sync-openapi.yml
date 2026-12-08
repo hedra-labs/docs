@@ -30,18 +30,6 @@ jobs:
       - name: Regenerate the v3 API Reference navigation
         run: python3 scripts/generate_v3_reference_nav.py
 
-      - name: Sync the v2 (legacy) schema
-        run: |
-          python3 scripts/sync_openapi.py \
-            --source https://api.hedra.com/public/openapi.json \
-            --output openapi.json \
-            --overrides openapi-overrides.json
-
-      # autogenerate:false in docs.json means x-codeSamples are the only
-      # examples shown, so the SDK-less v2 spec still needs cURL samples.
-      - name: Inject cURL samples into the v2 schema
-        run: python3 scripts/inject_code_samples.py --spec openapi.json --curl-only
-
       - name: Open or update the sync pull request
         uses: peter-evans/create-pull-request@v8
         with:
@@ -51,17 +39,13 @@ jobs:
           commit-message: Sync OpenAPI schemas
           title: "chore: Sync OpenAPI schemas"
           body: |
-            Refreshes both published schemas and reapplies the
+            Refreshes the published v3 schema and reapplies the
             documentation-only annotations layered on top of them.
 
             - `openapi-v3.json` from `https://api.hedra.com/v3/openapi.json`,
               with `openapi-v3-overrides.json` applied and `x-codeSamples`
               (cURL / hedra-python / hedra-node / Hedra CLI) injected from the
               SDK repos' generated `reference.md` files.
-            - `openapi.json` (v2, legacy) from
-              `https://api.hedra.com/public/openapi.json`, with
-              `openapi-overrides.json` applied.
-
             The v3 schema carries a `POST /models/{slug}` operation per model,
             so model launches and retirements show up here as added or removed
             endpoints.

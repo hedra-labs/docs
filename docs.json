@@ -115,7 +115,6 @@
               {
                 "group": "Run a model",
                 "pages": [
-                  "POST /models/creatify-aurora",
                   "POST /models/dreamina-31",
                   "POST /models/elevenlabs-audio-isolation",
                   "POST /models/elevenlabs-english-sts-v2",
@@ -151,7 +150,6 @@
                   "POST /models/grok-imagine-20",
                   "POST /models/grok-video",
                   "POST /models/happy-horse",
-                  "POST /models/heygen-photo-avatar-4",
                   "POST /models/hidream-o1-image",
                   "POST /models/ideogram-v2",
                   "POST /models/ideogram-v4",
@@ -162,7 +160,6 @@
                   "POST /models/kling-25-turbo",
                   "POST /models/kling-26-motion-control",
                   "POST /models/kling-26-pro",
-                  "POST /models/kling-ai-avatar-v2",
                   "POST /models/kling-o1",
                   "POST /models/kling-o3",
                   "POST /models/kling-o3-edit",
@@ -210,7 +207,6 @@
                   "POST /models/topaz-video-upscaler-starlight-fast",
                   "POST /models/topaz-video-upscaler-starlight-hq",
                   "POST /models/topaz-video-upscaler-starlight-precise",
-                  "POST /models/veed-fabric-10",
                   "POST /models/veed-video-background-removal",
                   "POST /models/veo-2",
                   "POST /models/veo-3",
@@ -290,110 +286,6 @@
                 ]
               }
             ]
-          },
-          {
-            "group": "Resources",
-            "pages": [
-              "pages/developer/v3/migrate-from-v2",
-              {
-                "group": "Legacy v2",
-                "pages": [
-                  {
-                    "group": "Getting Started",
-                    "pages": [
-                      "pages/developer/legacy/quickstart"
-                    ]
-                  },
-                  {
-                    "group": "Guides",
-                    "pages": [
-                      "pages/developer/guides/generate-image",
-                      "pages/developer/guides/generate-video",
-                      "pages/developer/guides/generate-avatar-video",
-                      "pages/developer/guides/generate-audio",
-                      "pages/developer/guides/automate-with-n8n"
-                    ]
-                  },
-                  {
-                    "group": "API Reference",
-                    "openapi": "/openapi.json",
-                    "pages": [
-                      "GET /models",
-                      "GET /voices",
-                      "GET /assets",
-                      "POST /assets",
-                      "POST /assets/{id}/upload",
-                      "GET /generations",
-                      "POST /generations",
-                      "GET /generations/{generation_id}/status",
-                      "GET /billing/credits"
-                    ]
-                  }
-                ]
-              },
-              {
-                "group": "Studio help",
-                "pages": [
-                  {
-                    "group": "Start here",
-                    "pages": [
-                      "pages/app/getting-started/overview",
-                      "pages/app/getting-started/start-with-an-idea",
-                      "pages/app/getting-started/spaces",
-                      "pages/app/getting-started/multiplayer",
-                      "pages/app/getting-started/library"
-                    ]
-                  },
-                  {
-                    "group": "Build with the agent",
-                    "pages": [
-                      "pages/app/getting-started/references-and-elements",
-                      "pages/app/getting-started/skills-and-connectors"
-                    ]
-                  },
-                  {
-                    "group": "Workflows",
-                    "pages": [
-                      "pages/app/content-creation/create-image",
-                      "pages/app/content-creation/animate-your-photos",
-                      "pages/app/content-creation/how-to-create-ugc-ads",
-                      "pages/app/content-creation/create-avatar-video",
-                      "pages/app/content-creation/creating-music-videos",
-                      "pages/app/content-creation/how-to-swap-your-face"
-                    ]
-                  },
-                  {
-                    "group": "Manual tools",
-                    "pages": [
-                      "pages/app/getting-started/manual-tools",
-                      "pages/app/getting-started/manual-image",
-                      "pages/app/getting-started/video-models",
-                      "pages/app/content-creation/create-audio",
-                      "pages/app/content-creation/edit-videos-in-composer"
-                    ]
-                  },
-                  {
-                    "group": "Credits & Billing",
-                    "pages": [
-                      "pages/app/billing/generation-history",
-                      "pages/app/billing/annual-subscriptions",
-                      "pages/app/billing/payment-methods",
-                      "pages/app/billing/change-plan",
-                      "pages/app/billing/cancel-subscription",
-                      "pages/app/billing/how-credits-work"
-                    ]
-                  },
-                  {
-                    "group": "Account",
-                    "pages": [
-                      "pages/app/account/forgot-password",
-                      "pages/app/account/delete-account",
-                      "pages/app/account/creator-program"
-                    ]
-                  }
-                ]
-              }
-            ]
           }
         ]
       }
@@ -417,32 +309,308 @@
       "destination": "/pages/developer/v3/platform"
     },
     {
+      "source": "/pages/app/account/creator-program",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/account/creator-program.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/account/delete-account",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/account/delete-account.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/account/forgot-password",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/account/forgot-password.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/annual-subscriptions",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/annual-subscriptions.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/cancel-subscription",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/cancel-subscription.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/change-plan",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/change-plan.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/generation-history",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/generation-history.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/how-credits-work",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/how-credits-work.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/payment-methods",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/billing/payment-methods.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/animate-your-photos",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/animate-your-photos.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/create-audio",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/create-audio.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/create-avatar-video",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/create-avatar-video.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
       "source": "/pages/app/content-creation/create-element",
-      "destination": "/pages/app/getting-started/references-and-elements"
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/create-element.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/create-image",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/create-image.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/creating-music-videos",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/creating-music-videos.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/delete-content",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/delete-content.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/edit-videos-in-composer",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/edit-videos-in-composer.md",
+      "destination": "https://www.hedra.com/support"
     },
     {
       "source": "/pages/app/content-creation/elements-101-beginners-guide",
-      "destination": "/pages/app/getting-started/references-and-elements"
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/elements-101-beginners-guide.md",
+      "destination": "https://www.hedra.com/support"
     },
     {
       "source": "/pages/app/content-creation/elements-201-content-creators",
-      "destination": "/pages/app/getting-started/references-and-elements"
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/elements-201-content-creators.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/how-to-create-ugc-ads",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/how-to-create-ugc-ads.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/how-to-swap-your-face",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/how-to-swap-your-face.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/motion-control",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/motion-control.md",
+      "destination": "https://www.hedra.com/support"
     },
     {
       "source": "/pages/app/content-creation/speaker-selection",
-      "destination": "/pages/app/content-creation/create-avatar-video"
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/speaker-selection.md",
+      "destination": "https://www.hedra.com/support"
     },
     {
       "source": "/pages/app/content-creation/upscale-video",
-      "destination": "/pages/app/content-creation/edit-videos-in-composer"
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation/upscale-video.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/library",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/library.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/manual-image",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/manual-image.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/manual-tools",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/manual-tools.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/multiplayer",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/multiplayer.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/overview",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/overview.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/references-and-elements",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/references-and-elements.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/skills-and-connectors",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/skills-and-connectors.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/spaces",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/spaces.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/start-with-an-idea",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/start-with-an-idea.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/video-models",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/video-models.md",
+      "destination": "https://www.hedra.com/support"
     },
     {
       "source": "/pages/app/getting-started/video-tutorials",
-      "destination": "/pages/app/getting-started/overview"
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/getting-started/video-tutorials.md",
+      "destination": "https://www.hedra.com/support"
     },
     {
       "source": "/pages/app/troubleshooting/faq",
-      "destination": "/pages/app/getting-started/overview"
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/troubleshooting/faq.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/legacy/quickstart",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/legacy/quickstart.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/v3/migrate-from-v2",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/v3/migrate-from-v2.md",
+      "destination": "https://www.hedra.com/support"
     }
   ],
   "navbar": {
@@ -493,7 +661,7 @@
       "autogenerate": false
     }
   },
-  "description": "Hedra is a research and infrastructure company bringing frontier inference to multimodal and physical AI. Start building with the v3 API, then explore model adaptation and deployment options.",
+  "description": "Hedra provides post-training and inference for real-world AI. Start building with the v3 API, then explore model adaptation and deployment options.",
   "feedback": {
     "thumbs": true,
     "edits": false,
