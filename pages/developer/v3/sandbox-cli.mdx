@@ -330,7 +330,7 @@ It then stops accepting connections, prints the error line, and exits with that 
 
 ## Reach a sandbox's URL
 
-A sandbox created with `--ports` serves that port at its `url`, and on a GPU model with a public address also at its `internet_url`. Send requests to `internet_url` when it is set, and to `url` when it is null; `hedra-cli sandbox get --sandbox train --format json` prints both. Any client that reaches the address can call the port, so any authentication is your server's own.
+A sandbox created with `--ports` serves that port at its `url`, and on a GPU model with a public address also at its `internet_url`. Send requests to `internet_url` when it is set. `url` can be a private address that public DNS does not resolve: it always is when `internet_url` is set, and it is on some compute pools when `internet_url` is null, such as the pool that runs sandboxes with no GPU. When `internet_url` is null, `url` is the port's only address, and when that address is private, no client on the public internet reaches the port. `hedra-cli sandbox get --sandbox train --format json` prints both. Any client that reaches the address can call the port, so any authentication is your server's own.
 
 To require an endpoint token as well, create the sandbox with `--ports '{"port": 8888, "auth": "token"}'`. Each request to the port then needs a token, which `token` mints:
 
@@ -340,7 +340,7 @@ hedra-cli sandbox token --sandbox train
 
 It answers:
 
-- `token`, sent as `Authorization: Bearer <token>` to `internet_url` when it is set, and to `url` when it is null;
+- `token`, sent as `Authorization: Bearer <token>` with each request to `internet_url` or `url`;
 - `url`;
 - `browser_url`, a link that opens `url` in a browser and keeps that browser signed in to the sandbox;
 - `internet_url` and `internet_browser_url`, the same pair for the sandbox's public address, or null when it has none;
