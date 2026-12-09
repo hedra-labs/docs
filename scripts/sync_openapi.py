@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sync the public v2 OpenAPI document and apply docs-only annotations."""
+"""Sync the public v3 OpenAPI document and apply docs-only annotations."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from urllib.request import urlopen
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SOURCE = "https://api.hedra.com/public/openapi.json"
+DEFAULT_SOURCE = "https://api.hedra.com/v3/openapi.json"
 
 
 def parse_args() -> argparse.Namespace:
@@ -20,12 +20,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--overrides",
         type=Path,
-        default=REPOSITORY_ROOT / "openapi-overrides.json",
+        default=REPOSITORY_ROOT / "openapi-v3-overrides.json",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        default=REPOSITORY_ROOT / "openapi.json",
+        default=REPOSITORY_ROOT / "openapi-v3.json",
     )
     return parser.parse_args()
 

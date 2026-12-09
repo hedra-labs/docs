@@ -1,9 +1,7 @@
 # Hedra developer documentation
 
 Source for [Hedra's documentation](https://www.hedra.com/docs), built with
-Mintlify. The docs focus on the v3 Developer platform, with legacy v2 resources
-for existing integrations. Studio help lives under Resources alongside Legacy v2,
-with no top-level product or landing-page promotion.
+Mintlify. The public docs cover the v3 developer platform.
 
 ## Local preview
 
@@ -15,13 +13,10 @@ before submitting navigation changes.
 
 - `index.mdx`: developer landing page.
 - `pages/developer/v3/`: current guides.
-- `pages/app/`: Studio help, nested under Resources.
-- `pages/developer/legacy/` and `pages/developer/guides/`: legacy v2 documentation.
 - `openapi-v3.json`: generated v3 API contract and examples.
-- `openapi.json`: generated legacy v2 contract.
 
-The `Sync OpenAPI schemas` workflow refreshes both schemas. Put documentation
-annotations in `openapi-v3-overrides.json` or `openapi-overrides.json` so they
+The `Sync OpenAPI schemas` workflow refreshes the v3 schema. Put documentation
+annotations in `openapi-v3-overrides.json` so they
 survive regeneration. The workflow injects SDK samples and runs
 `scripts/generate_v3_reference_nav.py` to regenerate v3 reference navigation.
 Keep operation descriptions in the backend route handlers or model catalog so
@@ -32,13 +27,12 @@ meta description. Verify the API explanation in the page's main content and
 Markdown export, excluding navigation cards and embedded OpenAPI schemas.
 The workflow requires the `OPENAPI_SYNC_TOKEN` repository secret with contents
 and pull-request write access.
-Run `python3 scripts/sync_openapi.py` to refresh `openapi.json` locally.
+To regenerate locally, run the v3 sync, sample injection, and navigation steps
+from the workflow.
 
-Studio help and legacy pages use `noindex`. Studio remains available under Resources
-and through existing URLs, but is excluded from discovery and AI context. Generated
-legacy operations use `x-mint.metadata` overrides. After deployment, check the emitted robots metadata,
-search results, sitemap, and `llms.txt`; configuration alone is not proof of
-indexing behavior. Preserve working legacy URLs while promoting v3.
+Hedra Support handles Studio help and provides the v2 migration guide on
+request. Point retired Studio help URLs to Support. Keep retired model references
+in the docs exclusion list so schema sync cannot restore their public pages.
 
 ## Publishing
 
