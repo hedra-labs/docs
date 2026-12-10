@@ -605,6 +605,46 @@
       "destination": "https://www.hedra.com/support"
     },
     {
+      "source": "/pages/developer/guides/generate-image",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/guides/generate-image.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/guides/generate-video",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/guides/generate-video.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/guides/generate-avatar-video",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/guides/generate-avatar-video.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/guides/generate-audio",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/guides/generate-audio.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/guides/automate-with-n8n",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/developer/guides/automate-with-n8n.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
       "source": "/pages/developer/v3/migrate-from-v2",
       "destination": "https://www.hedra.com/support"
     },
