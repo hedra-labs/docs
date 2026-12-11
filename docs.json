@@ -707,6 +707,22 @@
     {
       "source": "/pages/studio/getting-started/video-models.md",
       "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/getting_started/quickstart",
+      "destination": "/pages/developer/v3/quickstart"
+    },
+    {
+      "source": "/pages/realtime-avatar/get-started",
+      "destination": "/pages/developer/v3/platform"
+    },
+    {
+      "source": "/pages/realtime-avatar/about",
+      "destination": "/pages/developer/v3/platform"
+    },
+    {
+      "source": "/model-catalog",
+      "destination": "/pages/developer/v3/model-catalog"
     }
   ],
   "navbar": {
