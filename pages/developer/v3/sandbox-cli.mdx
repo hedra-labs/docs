@@ -130,7 +130,7 @@ hedra-cli sandbox create \
 - `--command` replaces the image's entrypoint. Give it a JSON array of the command and its arguments, as above, or pass it once per argument; use the array when an argument starts with `-`. Without it, the image's `ENTRYPOINT` and `CMD` run. The sandbox ends when its main process exits, unless `--restart on-failure` or `--restart always` restarts it. The main process's stdin stays open, so a shell or an interpreter run as the command waits for input.
 - `--env` takes a JSON object. Answers return only the keys.
 - `--ttl-seconds` is optional: it gives the sandbox an [end time](#set-or-change-the-end-time) that long after it is created, in whole seconds or as a duration such as `90m`, `8h` or `2d`, from 2 minutes to 365 days. Without it, the sandbox runs until you stop it, its command exits, or the wallet cannot pay.
-- `--ports '{"port": 8888}'` serves that port to any client at the sandbox's `url`, and at its `internet_url` when it has one; see [Reach a sandbox's URL](#reach-a-sandboxs-url).
+- `--ports '{"port": 8888}'` serves that port to any client at the sandbox's `url`, and at its `internet_url` when it has one; see [Reach a sandbox's URL](#reach-a-sandbox%E2%80%99s-url).
 
 For a sandbox you work in interactively, with no main process, pass `--idle true`. It stays up until you stop it, its end time arrives, or the wallet cannot pay. Add `--idle-ttl-seconds` to stop it sooner, once it has had no activity for that long. Activity is an `exec`, `shell` or `cp` session, from its start until its process exits, and a request to its `url`. A `port-forward`, an `attach`, and a process left running after its session ends are not activity.
 
