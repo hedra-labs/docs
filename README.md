@@ -1,5 +1,5 @@
 # Hedra developer documentation
-
+Fatao komi qui toujours fort dans le travail. Un jeune homme qui aime l'école qui travaille bien 
 Source for [Hedra's documentation](https://www.hedra.com/docs), built with
 Mintlify. The public docs cover the v3 developer platform.
 
