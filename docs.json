@@ -33,7 +33,7 @@
           "href": "https://discord.com/invite/KXeUUa6cXD"
         },
         {
-          "anchor": "Models",
+          "anchor": "Model APIs in Console",
           "icon": "layout-grid",
           "href": "https://www.hedra.com/develop/models"
         },
@@ -67,7 +67,7 @@
             ]
           },
           {
-            "group": "Managed inference",
+            "group": "Model APIs",
             "pages": [
               "pages/developer/v3/model-catalog",
               "pages/developer/v3/chat-completions",
@@ -773,7 +773,7 @@
       "autogenerate": false
     }
   },
-  "description": "Hedra provides post-training and inference for real-world AI. Start building with the v3 API, then explore model adaptation and deployment options.",
+  "description": "Hedra provides post-training and inference for real-world AI. Start with Model APIs, then explore model adaptation and deployment options.",
   "feedback": {
     "thumbs": true,
     "edits": false,
