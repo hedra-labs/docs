@@ -1,12 +1,13 @@
 ---
 title: "Hedra infrastructure and availability"
 sidebarTitle: "Platform and availability"
-description: "Understand Hedra's managed inference API, World Model Runtime, model adaptation, and deployment options, including research-preview access."
+description: "Understand Hedra's Model APIs, World Model Runtime, model adaptation, and deployment options, including research-preview access."
 ---
 
 Hedra provides post-training and inference for real-world AI. [Model Factory](https://www.hedra.com/model-factory) connects model adaptation, evaluation, and deployment. The [Krea 3 engineering report](https://www.hedra.com/blog/optimizing-krea-3-inference-on-amd-instinct-mi355x) shows how Hedra optimizes production inference.
-Developers can start with managed inference through the v3 API, using a shared
-API wallet and model-specific contracts. The broader platform connects inference,
+
+Hedra’s Model APIs provide managed inference through v3 routes. Each model has
+its own contract, and requests share one API wallet. The broader platform connects inference,
 model adaptation, and compute for custom workloads.
 
 ## What can I integrate with today?
@@ -18,7 +19,7 @@ model adaptation, and compute for custom workloads.
 | Model adaptation and evaluation | Hedra Training, a research preview | [Discuss access](https://www.hedra.com/enterprise) |
 | Isolated compute for custom code and pipelines | GPU Sandboxes, a research preview | [Discuss your workload](https://www.hedra.com/enterprise) |
 
-Use the [model catalog](/pages/developer/v3/model-catalog) to confirm a model's
+Use the [Model API catalog](/pages/developer/v3/model-catalog) to confirm a model's
 current inputs, outputs, limits, and price. Availability of a catalog model does
 not imply that every modality or feature is supported through every endpoint.
 
@@ -35,7 +36,7 @@ quickstart returns text; it is not a robot-control or world-action endpoint.
 
 ## How do deployment options differ?
 
-Managed catalog inference is the self-service API path described in these docs.
+You can call Model APIs directly from your application. Hedra runs the models.
 Bringing your own model or deploying on your own infrastructure has a separate
 onboarding process. See [deployment options](https://www.hedra.com/inference)
 and [contact engineering](https://www.hedra.com/enterprise) with your model,
