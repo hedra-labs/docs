@@ -142,6 +142,91 @@ def apply_tag_order(document: dict[str, Any], order: list[str]) -> None:
     tags.sort(key=lambda tag: rank.get(tag.get("name"), len(order)))
 
 
+LANGUAGE_ROUTES = {
+    "/chat/completions": ("messages", "choices"),
+    "/responses": ("input", "output"),
+    "/anthropic/v1/messages": ("messages", "content"),
+}
+
+
+def language_contract(operation, path):
+    """Document the common compatibility fields while allowing model extensions."""
+    field, output = LANGUAGE_ROUTES[path]
+    message = {"type": "object", "required": ["role", "content"], "properties": {
+        "role": {"type": "string"}, "content": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "object"}}]},
+    }}
+    sequence = {"type": "array", "items": message, "minItems": 1}
+    properties = {
+        "model": {"type": "string", "example": "glm-5.3"},
+        field: sequence if field == "messages" else {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "object"}}]},
+        "stream": {"type": "boolean", "default": False},
+    }
+    example = {"model": "glm-5.3", field: "Hello" if field == "input" else [{"role": "user", "content": "Hello"}]}
+    if path == "/anthropic/v1/messages":
+        properties["max_tokens"] = {"type": "integer", "minimum": 1}
+        example["max_tokens"] = 256
+    operation.setdefault("requestBody", {"required": True, "content": {"application/json": {
+        "schema": {"type": "object", "properties": properties, "required": list(example), "example": example}
+    }}})
+    content = operation["responses"]["200"]["content"]
+    if not content["application/json"].get("schema"):
+        content["application/json"]["schema"] = {"type": "object", "properties": {
+            "id": {"type": "string"}, "model": {"type": "string"}, "usage": {"type": "object"},
+            output: {"type": "array", "items": {"type": "object"}},
+        }}
+    content.setdefault("text/event-stream", {"schema": {"type": "string", "description": "Server-sent events when stream is true."}})
+
+
+def publish_contracts(document):
+    schemas = document["components"]["schemas"]
+    patch = schemas.get("UpdateSandboxRequest", {})
+    if set(patch.get("properties", {})) == {"ttl_ends_at"}:
+        patch["required"] = ["ttl_ends_at"]
+    for schema in schemas.values():
+        language = schema.get("properties", {}).get("language", {})
+        if "pt-BR" in language.get("description", "") and "enum" in language:
+            language["type"] = "string"
+            language["description"] += "\n\nCanonical values include " + ", ".join(language.pop("enum")) + "."
+    for path, item in document["paths"].items():
+        if path in LANGUAGE_ROUTES:
+            language_contract(item["post"], path)
+        if path in ("/keys", "/keys/{key_id}/rotate") and "post" in item:
+            # No public credential can authorize this console operation.
+            item["post"].pop("security", None)
+        for operation in item.values():
+            if not isinstance(operation, dict):
+                continue
+            for status, response in operation.get("responses", {}).items():
+                media = response.get("content", {}).get("application/json", {})
+                if media.get("schema", {}).get("$ref") != "#/components/schemas/ErrorResponse":
+                    continue
+                examples = media.get("examples", {})
+                if path == "/sandboxes/gpu-prices":
+                    media.pop("examples", None)
+                    continue
+                if not path.startswith("/models/"):
+                    for name in ("unsupported_model", "expired_file_handle", "field_validation",
+                                 "moderation_failed", "model_not_found", "registry_unavailable",
+                                 "unfunded_submit", "unquotable_submit", "workspace_quota",
+                                 "workspace_quota_settling"):
+                        examples.pop(name, None)
+                if not path.startswith("/jobs/"):
+                    examples.pop("job_not_found", None)
+                if path not in LANGUAGE_ROUTES and not path.startswith("/models/"):
+                    examples.pop("missing_scope", None)
+                if not examples:
+                    media.pop("examples", None)
+                for name, entry in examples.items():
+                    error = entry.get("value", {}).get("error")
+                    if not error:
+                        continue
+                    if name == "missing_scope" and path in LANGUAGE_ROUTES:
+                        error["message"] = "Key is missing required scope(s): chat:write."
+                    error["type"] = {"401": "authentication_error", "403": "permission_error", "429": "rate_limit_error"}.get(
+                        status, "server_error" if status.startswith("5") else "invalid_request_error"
+                    )
+
+
 def main() -> None:
     args = parse_args()
     document = load_source(args.source)
@@ -166,6 +251,7 @@ def main() -> None:
         ):
             raise ValueError("x-tag-order must be a list of tag names")
         apply_tag_order(document, tag_order)
+    publish_contracts(document)
     args.output.write_text(json.dumps(document, indent=2) + "\n")
 
 

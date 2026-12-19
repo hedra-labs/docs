@@ -44,7 +44,7 @@ jobs:
 
             - `openapi-v3.json` from `https://api.hedra.com/v3/openapi.json`,
               with `openapi-v3-overrides.json` applied and `x-codeSamples`
-              (cURL / hedra-python / hedra-node / Hedra CLI) injected from the
+              (cURL / hedra-python / hedra-node) injected from the
               SDK repos' generated `reference.md` files.
             The v3 schema carries a `POST /models/{slug}` operation per model,
             so model launches and retirements show up here as added or removed

@@ -201,14 +201,35 @@ def example_from_schema(
         # Required fields only; a body with none required falls back to every
         # top-level property so the sample is never an unhelpful bare `{}`.
         names = schema.get("required") or (list(properties) if depth == 0 else [])
+        # Select a text-only branch, resolving its required keys against the
+        # parent properties (the branches contain constraints, not values).
+        branches = schema.get("anyOf", [])
+        constraints = {}
+        for branch in branches:
+            required = branch.get("required", [])
+            if "aspect_ratio" in required and "prompt" in required and set(required) <= {"aspect_ratio", "prompt", "duration_ms", "resolution"}:
+                names = sorted(set(names) | set(required))
+                constraints = branch.get("properties", {})
+                break
+        else:
+            if branches and all("start_image" in branch.get("required", []) or "images" in branch.get("required", []) for branch in branches):
+                names = sorted(set(names) | set(branches[0]["required"]))
+        if schema.get("title") == "LogDrainCreate":
+            names = [*names, "format"]
         own = {
-            name: example_from_schema(properties[name], document, depth + 1, name)
+            name: example_from_schema({**properties[name], **(constraints.get(name) or {})}, document, depth + 1, name)
             for name in names
             if name in properties
         }
+        if schema.get("title") == "LogDrainCreate":
+            own.update(format="otlp", url="https://example.com/v1/logs")
+        if schema.get("title") == "LogDrainUpdate":
+            return {"enabled": True}
         return {**combined, **own}
     if schema_type == "array":
         item = example_from_schema(schema.get("items", {}), document, depth + 1, hint)
+        if hint == "camera_trajectory" and isinstance(item, dict):
+            return [item, {**item, "time": 1.0, "azimuth": 30.0}]
         return [item] if item is not None else []
     if schema_type == "integer":
         return schema.get("minimum", 1)
@@ -222,6 +243,8 @@ def example_from_schema(
             return "2026-01-01T00:00:00Z"
         if string_format == "uri":
             return "https://example.com"
+        if hint == "name" and schema.get("pattern", "").startswith("^[A-Z_"):
+            return "EXAMPLE_NAME"
         return hint or "..."
     return None
 
@@ -268,7 +291,11 @@ def build_curl(
 ) -> str:
     server = document.get("servers", [{}])[0].get("url", "https://api.hedra.com/v3")
     lines = [f'curl "{server}{path}"' if method == "get" else f'curl -X {method.upper()} "{server}{path}"']
-    lines.append(f'  -H "{auth_header(operation, document)}"')
+    if operation.get("security") != []:
+        lines.append(f'  -H "{auth_header(operation, document)}"')
+    if method == "post" and path == "/sandboxes":
+        lines[0] = 'key=$(uuidgen)  # Reuse this key when retrying the same create.\n' + lines[0]
+        lines.append('  -H "Idempotency-Key: $key"')
     content = operation.get("requestBody", {}).get("content", {})
     if "multipart/form-data" in content:
         schema = resolve_ref(content["multipart/form-data"].get("schema", {}), document)
@@ -282,6 +309,13 @@ def build_curl(
         body = json_body_example(operation, document)
         if body is not None:
             lines.append('  -H "Content-Type: application/json"')
+            if method == "patch" and path == "/sandboxes/{sandbox}":
+                lines[0] = (
+                    "end=$(python3 -c 'from datetime import datetime, timedelta, timezone; "
+                    "print((datetime.now(timezone.utc) + timedelta(days=1)).isoformat())')\n"
+                    + lines[0]
+                )
+                body = body.replace("2026-01-01T00:00:00Z", """'"$end"'""")
             lines.append(f"  -d '{body}'")
     return " \\\n".join(lines) + "\n"
 
@@ -309,6 +343,28 @@ def build_cli(
         else:
             parts.append(f"{flag} {flag.lstrip('-').replace('-', '_')}")
     return " \\\n  ".join(parts) + "\n"
+
+
+def published_samples(path, method, operation, document, samples):
+    if method == "post" and path in ("/keys", "/keys/{key_id}/rotate"):
+        return []
+    if path in ("/chat/completions", "/responses", "/anthropic/v1/messages"):
+        # The generated SDK references still declare bodyless methods.
+        return samples[:1]
+    if path not in {"/models/flux-kontext", "/models/ideogram-v4-5", "/models/kling-v4",
+                    "/models/kling-v4-flash", "/models/minimax-h3-max", "/models/magi-2"}:
+        return samples
+    values = json.loads(json_body_example(operation, document))["input"]
+    for sample in samples:
+        source = sample["source"]
+        if sample["lang"] == "python":
+            fields = "".join(f"        {key}={json.dumps(value)},\n" for key, value in values.items())
+            source = re.sub(r"(input=Input\w+\(\n).*?(?=    \),)", lambda m: m[1] + fields, source, flags=re.S)
+        elif sample["lang"] == "typescript":
+            fields = ",\n".join(f"        {key}: {json.dumps(value)}" for key, value in values.items())
+            source = re.sub(r"(input: \{\n).*?(?=\n    \})", lambda m: m[1] + fields, source, flags=re.S)
+        sample["source"] = source
+    return samples
 
 
 def main() -> None:
@@ -384,7 +440,7 @@ def main() -> None:
                 counts["cli"] += 1
             elif references["cli"]:
                 missing["cli"].append(operation_id)
-            operation["x-codeSamples"] = samples
+            operation["x-codeSamples"] = published_samples(path, method, operation, document, samples)
 
     args.spec.write_text(json.dumps(document, indent=2) + "\n")
     print(f"x-codeSamples injected: {counts}")
