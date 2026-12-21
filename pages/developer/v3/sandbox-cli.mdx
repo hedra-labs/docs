@@ -28,7 +28,7 @@ The sandbox commands need these key scopes:
 | Scope | What it allows |
 | --- | --- |
 | `sandboxes:read` | Every stream command, and `ls`, `get`, `gpus`, `quota`, `events` and `saved-logs` |
-| `sandboxes:write` | `create`, `update`, `stop`, `token`, `rotate-signing-key` and `port-forward` |
+| `sandboxes:write` | `create`, `update`, `pause`, `resume`, `stop`, `token`, `rotate-signing-key` and `port-forward` |
 | `sandboxes:exec` | `exec`, `shell` and `cp` |
 
 So `exec`, `shell` and `cp` need `sandboxes:read` and `sandboxes:exec`, `port-forward` needs `sandboxes:read` and `sandboxes:write`, and `shell --gpu`, which creates, opens and stops a sandbox, needs all three. `rotate-signing-key` also needs you to be a workspace owner or admin, or the member who pays for the workspace; a service key cannot run it.
@@ -75,6 +75,8 @@ hedra-cli sandbox logs train
 | `ls` | API | List your creating, active and stopping sandboxes; `--all true` adds ended and failed ones |
 | `get --sandbox <sandbox>` | API | One sandbox, with its instances and its charge so far |
 | `update --sandbox <sandbox> --ttl-ends-at <time>` | API | Set, move or remove a sandbox's end time |
+| `pause --sandbox <sandbox>` | API | Pause a running CPU-only sandbox, keeping its memory, disk and processes |
+| `resume --sandbox <sandbox>` | API | Resume a paused sandbox where it left off |
 | `stop --sandbox <sandbox>` | API | Stop a sandbox |
 | `token --sandbox <sandbox>` | API | Mint an endpoint token for a port created with `"auth": "token"` |
 | `saved-logs --sandbox <sandbox>` | API | The stored copy of an instance's output, as a JSON object |
@@ -152,6 +154,28 @@ hedra-cli sandbox stop --sandbox train
 
 `get` shows each instance's status and, for one that failed, its `failure_reason`, and the sandbox's `end_reason` once it has stopped. `stop` answers with the sandbox in `stopping` and returns; Hedra records it `ended` once every instance has stopped, usually within a minute or two. Billing ends at the stop request. Its GPUs count against your workspace's quota until its instances have stopped, so at full quota a `create` sent straight after a `stop` can be refused for quota for a few seconds; retry it.
 
+## Pause and resume a CPU-only sandbox
+
+A sandbox created without a GPU can be paused while it is running and resumed later, keeping its memory, its disk and its running processes. A sandbox with a GPU cannot be paused; stop it instead.
+
+Leave out `--gpu` to create one:
+
+```bash
+hedra-cli sandbox create --name worker --image python:3.12-slim --idle true
+hedra-cli sandbox pause --sandbox worker
+hedra-cli sandbox resume --sandbox worker
+```
+
+Over the API, send `POST /v3/sandboxes/{sandbox}/pause` and `POST /v3/sandboxes/{sandbox}/resume` with a key that holds `sandboxes:write` (optional `--replica <n>` in the CLI or `?replica=<n>` over the API; defaults to `0`). `resume` also ends a pause not yet taken, and stays available whenever the sandbox is, even while pause is not.
+
+- **State while paused.** `pause` sets the instance's `pause_requested_at` from its 200 answer until the pause ends; `paused` turns `true` once the platform takes the pause, normally within seconds, while `status` stays `running`. A pause the platform does not take is abandoned after at most 70 minutes — the sandbox keeps running, billed as running up to its `ttl_ends_at` and not past it, and its end time stays where it was. After a resume, the clock inside the sandbox may be behind until it resyncs.
+- **Billing.** While paused, compute is not billed and disk is billed at the sandbox's paused rate, shown in `billing.usd_per_hour` on `get`. A paused sandbox still stops at its lease's end if your API wallet cannot pay one lease at the compute rate, and stops when you stop it.
+- **End time (`ttl_ends_at`).** For a sandbox that can be paused, `ttl_ends_at` is the end of its current run: it does not count while paused and reads `null` while paused. After a pause the platform took, a resume sets `ttl_ends_at` to the resume time plus the TTL last set (`ttl_seconds` from create, or the time from a `PATCH` of `ttl_ends_at` to the end it set), moving a few seconds later once the platform records the resume (or showing within about a minute after a resume by a request to the sandbox's `url` or a session); after a pause the platform did not take, the end time stays where it was. A pause asked before `ttl_ends_at` that the platform has not taken by then lets the sandbox run past its end, uncharged, for at most 70 minutes. A pausable sandbox normally stops within about 2 minutes after `ttl_ends_at`, and time past the end is never charged. List responses (`ls --format json` / `GET /v3/sandboxes`) show `ttl_ends_at` as `null` for a pausable sandbox — use `get` to see its end. A `PATCH` of `ttl_ends_at` (`update`) answers HTTP 400 `FAILED_PRECONDITION` while paused, while a pause or a resume is in progress, and once `ttl_ends_at` has passed; after a resume it applies to the new run, and `null` clears the end time until a later `PATCH` sets one.
+- **Inactivity (`stop_after_inactive_seconds`).** The inactivity timeout does not count while an instance is paused, while its pause is asked for and not yet taken (for at most 70 minutes after the ask), or while its resume has not been carried out, and counts from the resume again.
+- **What resumes a paused sandbox.** Calling `resume`, sending a request to its `url`, or opening a session with `sandbox:write` or `sandbox:exec` (such as `exec`, `shell`, `cp`, or `port-forward`) resumes it.
+- **Reading without resuming.** `ls`, `get`, `events`, `saved-logs` (`GET /v3/sandboxes/{sandbox}/logs`) and a session minted with `sandbox:read` alone leave a paused sandbox paused, so polling it adds no compute charge. `hedra-cli sandbox logs`, `logs -f` and `attach` mint `sandbox:read` sessions; run `npm install --global @hedra/cli@latest` first, because an older hedra-cli's `logs` and `attach` resume a paused sandbox when your key holds `sandboxes:write` or `sandboxes:exec`.
+- **Rate limit and preconditions.** A workspace can send 25 pauses in a burst and then one every 7.2 seconds; past that, `pause` answers HTTP 429 with `Retry-After`. The limit counts new pauses and puts no separate cap on how many of your sandboxes stay paused (paused sandboxes still count against your workspace's sandbox quota). Only an active CPU-only sandbox created while pause was available, with a running replica and whose `ttl_ends_at` has not passed, can be paused: a sandbox still `creating` answers HTTP 409 `ALREADY_IN_PROGRESS` with `Retry-After`, temporary unavailability answers HTTP 503 with `Retry-After`, calling `pause` while pause is unavailable answers HTTP 404, and any other ineligible sandbox answers HTTP 400 `FAILED_PRECONDITION`. On an active sandbox with a running replica, pausing a replica whose pause is already requested, or resuming one with no pause active or requested, changes nothing.
+
 ## Set or change the end time
 
 An end time is optional. A sandbox with one stops at that time, and its charge ends there; a sandbox without one runs until you stop it, its command exits, or the wallet cannot pay. Set it at create with `--ttl-seconds`, or with `--max-duration` on `shell --gpu`.
@@ -168,7 +192,7 @@ hedra-cli sandbox update --sandbox train --ttl-ends-at none
 - A duration, such as `90m`, `10h` or `2d`, counts from when you run the command.
 - `none` removes the end time.
 
-`ls` shows each sandbox's end time under `ttl_ends_at`, and `—` for a sandbox with none. You can also change the end time from the sandbox's row or page in the console's [Sandboxes page](https://www.hedra.com/develop/sandboxes).
+`ls --format json` (and `GET /v3/sandboxes`) shows each sandbox's end time under `ttl_ends_at`, or `null` for a sandbox with none or for a pausable CPU-only sandbox (use `get` to see a pausable sandbox's current run end). You can also change the end time from the sandbox's row or page in the console's [Sandboxes page](https://www.hedra.com/develop/sandboxes).
 
 Over the API, `PATCH /v3/sandboxes/{sandbox}` takes `ttl_ends_at`, a time or `null`, and answers the sandbox:
 
@@ -179,7 +203,7 @@ curl -X PATCH https://api.hedra.com/v3/sandboxes/train \
   -d '{"ttl_ends_at": "2027-06-30T18:00:00Z"}'
 ```
 
-At the end time, Hedra stops the sandbox as `stop` does, and `get` shows its `end_reason` as `ttl_ended`. Hedra charges you up to the end time and no further. An end time less than about 20 minutes away can pass before the sandbox stops: the sandbox usually stops within about 20 minutes of it, and the charge still ends at the end time.
+At the end time, Hedra stops the sandbox as `stop` does, and `get` shows its `end_reason` as `ttl_ended`. Hedra charges you up to the end time and no further. An end time less than about 20 minutes away can pass before the sandbox stops: a GPU sandbox usually stops within about 20 minutes of it (a pausable CPU-only sandbox usually within about 2 minutes), and the charge still ends at the end time.
 
 ## Pass secrets to a sandbox
 
