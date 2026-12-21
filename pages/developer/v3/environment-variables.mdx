@@ -8,20 +8,27 @@ Workspace environment variables hold a value once and pass it to any sandbox tha
 
 | Type | For | Who can read the value back |
 | --- | --- | --- |
-| **Config** | Non-sensitive settings, such as a model ID, a URL or a log level | Any workspace member. The value can also appear in the sandbox's container spec. |
+| **Config** | Non-sensitive settings, such as a model ID, a URL or a log level | Any workspace member, and the workspace's service key. The value can also appear in the sandbox's container spec. |
 | **Secret** | Credentials, such as API keys and access tokens | No one. The value is encrypted, write-only and never returned. |
 
 Put credentials in a Secret, never in a Config. Nothing stops you from saving a token as a Config, and any member of your workspace can then read it.
 
 <Note>
-Secret variables are not yet enabled for self-serve workspaces. To use them, contact [sales@hedra.com](mailto:sales@hedra.com).
+Any workspace can save a Secret with the API. Whether a sandbox can reference one depends on what it runs on:
+
+- A sandbox with a `gpu` can reference a Secret only on a GPU model that supports Secrets. `GET /v3/sandboxes/gpus` answers `secrets_supported` for each model, and again under the model's `spot` for a sandbox created with `spot`. Where it is `false`, a create that references a Secret is refused. To use Secrets on such a model, contact [sales@hedra.com](mailto:sales@hedra.com).
+- A sandbox with no `gpu` cannot reference a Secret.
+
+A Config reference and a literal value work on every sandbox.
+
+The console saves new variables as Configs only, and a sandbox created in the console cannot reference a Secret. Save a new Secret with the API; the console can still replace the value of a Secret your workspace holds, or delete it.
 </Note>
 
 ## Manage variables
 
 Manage variables in the **Environment variables** tab of the console's [Sandboxes page](https://www.hedra.com/develop/sandboxes), or with the API.
 
-Any workspace member can list variables and read a Config's value. Only a workspace owner or admin, or the member who pays for the workspace, can save or delete one; a service key cannot. The list and get calls need the `sandboxes:read` scope, and save and delete need `sandboxes:write`.
+Any workspace member, and the workspace's service key, can list variables, read a Config's value, and save or delete a variable of either type. The list and get calls need the `sandboxes:read` scope, and save and delete need `sandboxes:write`. No workspace role is required beyond that, so give `sandboxes:write` only to keys that should be able to replace or delete your workspace's Secrets.
 
 ### Save a variable
 
@@ -98,7 +105,8 @@ curl -X POST https://api.hedra.com/v3/sandboxes \
   -d '{
     "name": "train",
     "image": "pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime",
-    "gpu": "b300:1",
+    "gpu": "h200:1",
+    "spot": {},
     "ttl_seconds": 28800,
     "env": {
       "MODEL_ID": {"ref": "MODEL_ID"},
@@ -110,7 +118,9 @@ curl -X POST https://api.hedra.com/v3/sandboxes \
 
 Each instance starts with `MODEL_ID` and `HF_TOKEN` set to the saved values and `LOG_LEVEL` set to `info`. No other saved variable is injected. The sandbox's answers list `env` as `env_keys`, the keys only, never the values.
 
-When any reference names a variable your workspace does not hold, the create is refused with a `400` whose `param` is `env.<KEY>`, such as `env.HF_TOKEN`, and no sandbox is created.
+`HF_TOKEN` is a Secret, so this sandbox needs a GPU model that supports Secrets. The example uses the H200, which is offered as spot capacity: `spot` is required to create it, and Hedra can reclaim a spot GPU at any moment, which ends the sandbox. Before you reference a Secret on another model, check that `GET /v3/sandboxes/gpus` answers `secrets_supported: true` for it.
+
+When any reference names a variable your workspace does not hold, the create is refused with a `400` whose `param` is `env.<KEY>`, such as `env.HF_TOKEN`, and no sandbox is created. The same `400` refuses a reference to a Secret on a GPU model that does not support Secrets, and in a sandbox with no `gpu`.
 
 A sandbox's `env` holds at most:
 
@@ -190,9 +200,9 @@ To give a running workload a new value, create a new sandbox after you save the 
 | Status | `code` | When |
 | --- | --- | --- |
 | `400` | `INVALID_ARGUMENT` | A save with a bad name, type or value; `param` is `name`, `type` or `value`. The value is never quoted in the error |
-| `400` | `INVALID_ARGUMENT` | A create whose `env` references a variable your workspace does not hold, or breaks a limit above; `param` is the `env.<KEY>` at fault, or `env` |
-| `403` | `PERMISSION_DENIED` | A save or delete by a member who is not an owner or admin, or by a service key; or a key without the route's scope |
-| `404` | `NOT_FOUND` | A get or delete of a name your workspace does not hold |
+| `400` | `INVALID_ARGUMENT` | A create whose `env` references a variable your workspace does not hold, references a Secret on a GPU model that does not support Secrets or in a sandbox with no `gpu`, or breaks a limit above; `param` is the `env.<KEY>` at fault, or `env` |
+| `403` | `PERMISSION_DENIED` | A key without the route's scope: `sandboxes:read` to list or read, `sandboxes:write` to save or delete |
+| `404` | `NOT_FOUND` | A get or delete of a name your workspace does not hold; or any of these calls from a caller that does not belong to the workspace |
 | `409` | `ALREADY_EXISTS` | A save of a name your workspace holds as the other type. Delete it first; retrying does not help |
 
 See [Errors and retries](/pages/developer/v3/errors-and-retries) for the error envelope.
@@ -205,4 +215,4 @@ The create's `secrets` list, `"secrets": ["HF_TOKEN"]`, still works: each name i
 "env": {"HF_TOKEN": {"ref": "HF_TOKEN"}}
 ```
 
-The `env` form also takes Configs and can give a variable another name. A sandbox cannot set the same name in both `secrets` and `env`; that create is refused with a `400` on `env.<KEY>`. Secrets you saved through `/v3/sandboxes/secrets` appear in the environment variables list as Secrets, and `ref` can name them.
+The `env` form also takes Configs and can give a variable another name. The `secrets` list is held to the same rule as a Secret reference: a create that sends it with no `gpu`, or on a GPU model that does not support Secrets, is refused with a `400` on `secrets`. A sandbox cannot set the same name in both `secrets` and `env`; that create is refused with a `400` on `env.<KEY>`. Secrets you saved through `/v3/sandboxes/secrets` appear in the environment variables list as Secrets, and `ref` can name them.
