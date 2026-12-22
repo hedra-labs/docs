@@ -129,7 +129,7 @@ A sandbox's `env` holds at most:
 - 128 KiB of Config references, counting their keys and values together;
 - 32 KiB for the whole `env` object, written as JSON.
 
-A key whose value is a reference follows the environment variable name rules: letters, digits and `_`, not starting with a digit, not starting `SANDBOX_`, and not a reserved name. A literal's key is any non-empty name without `=` that does not start `SANDBOX_`.
+A key whose value is a reference follows the environment variable name rules: letters, digits and `_`, not starting with a digit, not starting with `SANDBOX_`, and not a reserved name. A literal's key is any non-empty name without `=` that does not start with `SANDBOX_`.
 
 ## Map a saved variable to another name
 
