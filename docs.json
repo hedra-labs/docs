@@ -710,6 +710,62 @@
       "destination": "https://www.hedra.com/support"
     },
     {
+      "source": "/pages/app/troubleshooting/file-specifications",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/troubleshooting/file-specifications.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/troubleshooting/missing-video",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/troubleshooting/missing-video.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/troubleshooting/video-queue",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/troubleshooting/video-queue.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/troubleshooting/console-logs",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/troubleshooting/console-logs.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/account/mobile-app",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/account/mobile-app.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/getting-started/character-3",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/getting-started/character-3.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/getting-started/hedra-studio",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/studio/getting-started/hedra-studio.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
       "source": "/pages/getting_started/quickstart",
       "destination": "/pages/developer/v3/quickstart"
     },
