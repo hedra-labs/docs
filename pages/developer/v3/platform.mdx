@@ -1,15 +1,14 @@
 ---
 title: "Hedra infrastructure and availability"
 sidebarTitle: "Platform and availability"
-description: "Understand Hedra's managed inference API, World Model Runtime, model adaptation, and deployment options, including research-preview access."
+description: "Understand Hedra's Model APIs, World Model Runtime, model adaptation, and deployment options, including research-preview access."
 ---
 
-Hedra is a research and infrastructure company bringing frontier inference to
-multimodal and physical AI. Its research and infrastructure connect model
-adaptation, evaluation, and deployment for real-world workloads.
-Developers can start with managed inference through the v3 API, using a shared
-API wallet and model-specific contracts. The broader platform connects inference,
-model adaptation, and compute for custom workloads.
+Hedra provides post-training and inference for real-world AI. [Model Factory](https://www.hedra.com/model-factory) connects model adaptation, evaluation, and deployment. The [Krea 3 engineering report](https://www.hedra.com/blog/optimizing-krea-3-inference-on-amd-instinct-mi355x) shows how Hedra optimizes production inference.
+
+Hedra's Model APIs use v3 routes. Each model has its own contract, and all
+models share one API wallet. For custom workloads, Hedra also offers model
+adaptation and compute.
 
 ## What can I integrate with today?
 
@@ -20,15 +19,14 @@ model adaptation, and compute for custom workloads.
 | Model adaptation and evaluation | Hedra Training, a research preview | [Discuss access](https://www.hedra.com/enterprise) |
 | Isolated compute for custom code and pipelines | GPU Sandboxes, a research preview | [Discuss your workload](https://www.hedra.com/enterprise) |
 
-Use the [model catalog](/pages/developer/v3/model-catalog) to confirm a model's
-current inputs, outputs, limits, and price. Availability of a catalog model does
-not imply that every modality or feature is supported through every endpoint.
+[Choose a model](/pages/developer/v3/model-catalog) to check its current inputs,
+outputs, limits, and price. Supported features and modalities vary by endpoint.
 
 ## What is World Model Runtime?
 
 World Model Runtime is Hedra's engine for multimodal workloads. It is part of the
-infrastructure behind the platform. Developers using managed inference integrate
-with the documented API routes and model contracts.
+infrastructure behind the platform. To integrate with Model APIs, use the
+documented routes and model contracts.
 
 See [World Model Runtime](https://www.hedra.com/wmr) for the runtime overview.
 For a workload involving a world-action or vision-language-action model, discuss
@@ -37,18 +35,14 @@ quickstart returns text; it is not a robot-control or world-action endpoint.
 
 ## How do deployment options differ?
 
-Managed catalog inference is the self-service API path described in these docs.
+You can call Model APIs directly from your application without managing GPUs
+or separate provider accounts.
 Bringing your own model or deploying on your own infrastructure has a separate
 onboarding process. See [deployment options](https://www.hedra.com/inference)
 and [contact engineering](https://www.hedra.com/enterprise) with your model,
 expected input/output sizes, throughput, latency target, and infrastructure requirements.
 
-## How does this relate to Studio and the Creative Agent?
-
-Studio is Hedra's creative workspace. Its help pages remain under **Resources →
-Studio help**. The developer platform uses API keys and a prepaid USD API wallet;
-Studio subscription credits do not fund v3 API requests. See
-[API billing](/pages/developer/v3/billing).
+## Use Hedra from an assistant
 
 Connecting an assistant to Hedra's MCP server is also different from running the
 assistant's language model on Hedra. See [MCP setup](/pages/developer/v3/mcp) for
