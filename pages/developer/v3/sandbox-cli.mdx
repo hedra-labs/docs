@@ -89,7 +89,7 @@ hedra-cli sandbox logs train
 | `port-forward <sandbox> <local>:<remote>` | Stream | Forward a local port to a port in the sandbox |
 
 
-A name is 1 to 32 lowercase letters, digits and hyphens, starting and ending with a letter or digit, and not `gpus`, `quota`, `secrets` or `signing-key`. With `--ports`, it contains no `--`. It is unique among your creating, active and stopping sandboxes, so a name reaches your live sandbox of that name, or else your newest one. A stream command resolves the name once and keeps the id, so a reconnect never reaches a later sandbox that reuses the name.
+A name is 1 to 32 lowercase letters, digits and hyphens, starting and ending with a letter or digit, and not one of the [reserved route names](/api-reference/v3/sandboxes/create-a-sandbox) (such as `capacity-reservation`, `environment-variables`, `gpu-prices`, `gpus`, `quota`, `secrets` or `signing-key`). With `--ports`, it contains no `--`. It is unique among your creating, active and stopping sandboxes, so a name reaches your live sandbox of that name, or else your newest one. A stream command resolves the name once and keeps the id, so a reconnect never reaches a later sandbox that reuses the name.
 
 Stream commands connect over HTTP/2 to a separate Hedra host, which the API names for each session, so a firewall that allows only `api.hedra.com` blocks them. They use the same proxy and certificate settings as the API commands: `HEDRA_CLI_PROXY`, `HTTPS_PROXY` or `ALL_PROXY`, with `NO_PROXY`, and `HEDRA_CLI_CA_BUNDLE`, `HEDRA_CLI_EXTRA_CA_CERTS` or `SSL_CERT_FILE`.
 
