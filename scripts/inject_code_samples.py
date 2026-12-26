@@ -201,14 +201,53 @@ def example_from_schema(
         # Required fields only; a body with none required falls back to every
         # top-level property so the sample is never an unhelpful bare `{}`.
         names = schema.get("required") or (list(properties) if depth == 0 else [])
-        own = {
-            name: example_from_schema(properties[name], document, depth + 1, name)
-            for name in names
-            if name in properties
-        }
+        # Select a text-only branch, resolving its required keys against the
+        # parent properties (the branches contain constraints, not values).
+        branches = schema.get("anyOf", [])
+        constraints: dict[str, Any] = {}
+        for branch in branches:
+            required = branch.get("required", [])
+            if (
+                "aspect_ratio" in required
+                and "prompt" in required
+                and set(required) <= {"aspect_ratio", "prompt", "duration_ms", "resolution"}
+            ):
+                names = sorted(set(names) | set(required))
+                constraints = branch.get("properties", {})
+                break
+        else:
+            if branches and all(
+                "start_image" in branch.get("required", [])
+                or "images" in branch.get("required", [])
+                for branch in branches
+            ):
+                names = sorted(set(names) | set(branches[0]["required"]))
+                constraints = branches[0].get("properties", {})
+        if schema.get("title") == "LogDrainCreate":
+            names = [*names, "format"]
+        own = {}
+        for name in names:
+            if name not in properties:
+                continue
+            prop_schema = resolve_ref(properties[name], document)
+            constraint = constraints.get(name)
+            if isinstance(constraint, dict):
+                prop_schema = {**prop_schema, **constraint}
+                if "enum" in constraint:
+                    if prop_schema.get("default") not in constraint["enum"]:
+                        prop_schema.pop("default", None)
+                    if prop_schema.get("example") not in constraint["enum"]:
+                        prop_schema.pop("example", None)
+            own[name] = example_from_schema(prop_schema, document, depth + 1, name)
+        if schema.get("title") == "LogDrainCreate":
+            own.update(format="otlp", url="https://example.com/v1/logs")
+        if schema.get("title") == "LogDrainUpdate":
+            return {"enabled": True}
         return {**combined, **own}
     if schema_type == "array":
         item = example_from_schema(schema.get("items", {}), document, depth + 1, hint)
+        if hint == "camera_trajectory" and isinstance(item, dict):
+            return [item, {**item, "time": 1.0, "azimuth": 30.0}]
         return [item] if item is not None else []
     if schema_type == "integer":
         return schema.get("minimum", 1)
@@ -222,6 +261,8 @@ def example_from_schema(
             return "2026-01-01T00:00:00Z"
         if string_format == "uri":
             return "https://example.com"
+        if hint == "name" and schema.get("pattern", "").startswith("^[A-Z_"):
+            return "EXAMPLE_NAME"
         return hint or "..."
     return None
 
@@ -268,7 +309,14 @@ def build_curl(
 ) -> str:
     server = document.get("servers", [{}])[0].get("url", "https://api.hedra.com/v3")
     lines = [f'curl "{server}{path}"' if method == "get" else f'curl -X {method.upper()} "{server}{path}"']
-    lines.append(f'  -H "{auth_header(operation, document)}"')
+    if operation.get("security") != []:
+        lines.append(f'  -H "{auth_header(operation, document)}"')
+    if method == "post" and path == "/sandboxes":
+        lines[0] = (
+            "key=$(python3 -c 'import uuid; print(uuid.uuid4())')  # Reuse this key when retrying the same create.\n"
+            + lines[0]
+        )
+        lines.append('  -H "Idempotency-Key: $key"')
     content = operation.get("requestBody", {}).get("content", {})
     if "multipart/form-data" in content:
         schema = resolve_ref(content["multipart/form-data"].get("schema", {}), document)
@@ -282,6 +330,13 @@ def build_curl(
         body = json_body_example(operation, document)
         if body is not None:
             lines.append('  -H "Content-Type: application/json"')
+            if method == "patch" and path == "/sandboxes/{sandbox}":
+                lines[0] = (
+                    "end=$(python3 -c 'from datetime import datetime, timedelta, timezone; "
+                    "print((datetime.now(timezone.utc) + timedelta(days=1)).isoformat())')\n"
+                    + lines[0]
+                )
+                body = body.replace("2026-01-01T00:00:00Z", """'"$end"'""")
             lines.append(f"  -d '{body}'")
     return " \\\n".join(lines) + "\n"
 
@@ -309,6 +364,141 @@ def build_cli(
         else:
             parts.append(f"{flag} {flag.lstrip('-').replace('-', '_')}")
     return " \\\n  ".join(parts) + "\n"
+
+
+def format_python_literal(value: Any, indent: int = 8) -> str:
+    if value is None:
+        return "None"
+    if isinstance(value, bool):
+        return "True" if value else "False"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    pad = " " * indent
+    inner = " " * (indent + 4)
+    if isinstance(value, list):
+        if not value:
+            return "[]"
+        items = ",\n".join(
+            f"{inner}{format_python_literal(item, indent + 4)}" for item in value
+        )
+        return f"[\n{items},\n{pad}]"
+    if isinstance(value, dict):
+        if not value:
+            return "{}"
+        entries = ",\n".join(
+            f"{inner}{format_python_literal(k, indent + 4)}: {format_python_literal(v, indent + 4)}"
+            for k, v in value.items()
+        )
+        return f"{{\n{entries},\n{pad}}}"
+    return repr(value)
+
+
+def format_ts_literal(value: Any, indent: int = 8) -> str:
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float, str)):
+        return json.dumps(value)
+    pad = " " * indent
+    inner = " " * (indent + 4)
+    if isinstance(value, list):
+        if not value:
+            return "[]"
+        items = ",\n".join(
+            f"{inner}{format_ts_literal(item, indent + 4)}" for item in value
+        )
+        return f"[\n{items}\n{pad}]"
+    if isinstance(value, dict):
+        if not value:
+            return "{}"
+        entries = ",\n".join(
+            f"{inner}{k if re.match(r'^[A-Za-z_$][A-Za-z0-9_$]*$', k) else json.dumps(k)}: "
+            f"{format_ts_literal(v, indent + 4)}"
+            for k, v in value.items()
+        )
+        return f"{{\n{entries}\n{pad}}}"
+    return json.dumps(value)
+
+
+def prune_unused_python_imports(source: str) -> str:
+    first_line, sep, rest = source.partition("\n")
+    match = re.match(r"^from hedra import (.+)$", first_line)
+    if not match or not sep:
+        return source
+    names = [name.strip() for name in match.group(1).split(",")]
+    used = [name for name in names if re.search(rf"\b{re.escape(name)}\b", rest)]
+    return f"from hedra import {', '.join(used)}\n{rest}"
+
+
+def published_samples(
+    path: str,
+    method: str,
+    operation: dict[str, Any],
+    document: dict[str, Any],
+    samples: list[dict[str, str]],
+) -> list[dict[str, str]]:
+    if method == "post" and path in ("/keys", "/keys/{key_id}/rotate"):
+        return []
+    if path in ("/chat/completions", "/responses", "/anthropic/v1/messages"):
+        # The generated SDK references still declare bodyless methods.
+        return samples[:1]
+    if method != "post" or not path.startswith("/models/") or "{" in path:
+        return samples
+    body = json_body_example(operation, document)
+    if body is None:
+        return samples
+    values = json.loads(body).get("input")
+    if not isinstance(values, dict):
+        return samples
+    for sample in samples:
+        source = sample["source"]
+        if sample["lang"] == "python":
+            if values:
+                fields = (
+                    ",\n".join(
+                        f"        {key}={format_python_literal(value, 8)}"
+                        for key, value in values.items()
+                    )
+                    + ","
+                )
+                source = re.sub(
+                    r"(input=Input\w+\(\n).*?(?=\n    \),)",
+                    lambda m: m[1] + fields,
+                    source,
+                    flags=re.S,
+                )
+            else:
+                source = re.sub(
+                    r"(input=Input\w+\()\n(?:.*?\n)?    (\),)",
+                    r"\1\2",
+                    source,
+                    flags=re.S,
+                )
+            source = prune_unused_python_imports(source)
+        elif sample["lang"] == "typescript":
+            if values:
+                fields = ",\n".join(
+                    f"        {key}: {format_ts_literal(value, 8)}"
+                    for key, value in values.items()
+                )
+                source = re.sub(
+                    r"(input: \{\n).*?(?=\n    \})",
+                    lambda m: m[1] + fields,
+                    source,
+                    flags=re.S,
+                )
+            else:
+                source = re.sub(
+                    r"(input: \{)\n(?:.*?\n)?    (\})",
+                    r"\1\2",
+                    source,
+                    flags=re.S,
+                )
+        sample["source"] = source
+    return samples
 
 
 def main() -> None:
@@ -384,7 +574,9 @@ def main() -> None:
                 counts["cli"] += 1
             elif references["cli"]:
                 missing["cli"].append(operation_id)
-            operation["x-codeSamples"] = samples
+            operation["x-codeSamples"] = published_samples(
+                path, method, operation, document, samples
+            )
 
     args.spec.write_text(json.dumps(document, indent=2) + "\n")
     print(f"x-codeSamples injected: {counts}")
