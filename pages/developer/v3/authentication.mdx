@@ -7,8 +7,7 @@ Create and manage credentials on the console's [API keys page](https://www.hedra
 The credential has the form `<key_id>:<secret>`. Store it server-side as
 `HEDRA_API_KEY`; do not embed a long-lived key in browser code.
 If a legacy v2 integration already uses that variable, use a separate terminal
-or a command-scoped assignment for v3; see the
-[migration guide](/pages/developer/v3/migrate-from-v2).
+or a command-scoped assignment for v3.
 
 | Client | Authentication |
 | --- | --- |
@@ -26,5 +25,4 @@ missing credentials. Language-model calls require `chat:write`.
 
 See the **Access** API reference for creating, listing, rotating, and deleting
 keys, and minting tokens. See [Errors and retries](/pages/developer/v3/errors-and-retries)
-for handling failures. Legacy v2 uses a different header; follow the
-[migration guide](/pages/developer/v3/migrate-from-v2).
+for handling failures. If you use v2, [request the migration guide from Hedra Support](https://www.hedra.com/support).

@@ -79,7 +79,7 @@ Claude Code reads its settings from the directory in `CLAUDE_CONFIG_DIR`, so onl
 
 `CLAUDE_CONFIG_DIR=~/.claude-hedra claude --model 'kimi-k3[1m]'` switches models for one session. Claude Code's `/effort` levels become the model's `reasoning_effort`, and the model's reasoning appears as thinking. In print mode (`claude -p`), Claude Code writes `[claude-code:unrecognized_model]` to stderr for a Hedra model id, and the session runs normally.
 
-Claude Code's cost figures, in `/cost` and in the `total_cost_usd` of `claude -p --output-format json`, don't match Hedra's charges. Hedra's charge for each request is in the response's `usage.cost`, on the [Jobs tab](https://www.hedra.com/develop/jobs) of the developer console, and in `GET /v3/jobs/{job_id}`.
+Claude Code's cost figures, in `/cost` and in the `total_cost_usd` of `claude -p --output-format json`, don't match Hedra's charges. Check [Model Jobs](https://www.hedra.com/develop/jobs) in Console for the cost of each request. You can also find it in the response’s `usage.cost` or with `GET /v3/jobs/{job_id}`.
 
 </Tab>
 <Tab title="Codex CLI">
