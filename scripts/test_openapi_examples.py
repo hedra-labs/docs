@@ -8,8 +8,13 @@ from datetime import datetime, timedelta, timezone
 
 from jsonschema import Draft202012Validator
 
-from inject_code_samples import REPOSITORY_ROOT, build_curl
-from sync_openapi import LANGUAGE_ROUTES
+from inject_code_samples import (
+    REPOSITORY_ROOT,
+    build_curl,
+    format_python_literal,
+    published_samples,
+)
+from sync_openapi import ANTHROPIC_ERROR_TYPES, ANTHROPIC_MESSAGES_PATH, LANGUAGE_ROUTES
 
 
 def _eval_python_ast(node: ast.AST):
@@ -48,7 +53,7 @@ def _parse_python_model_input(source: str) -> dict:
 
 
 def _parse_ts_model_input(source: str) -> dict:
-    match = re.search(r"input:\s*(\{.*\n    \})", source, re.S)
+    match = re.search(r"input:\s*(\{\}|\{.*\n    \})", source, re.S)
     if not match:
         raise AssertionError(f"Could not locate input: {{...}} in TS sample:\n{source}")
     as_json = re.sub(
@@ -237,6 +242,358 @@ class PublishedExamples(unittest.TestCase):
         validator = Draft202012Validator(schema)
         self.assertFalse(validator.is_valid({}))
         self.assertTrue(validator.is_valid({"ttl_ends_at": None}))
+
+    def test_anthropic_messages_error_contract(self):
+        """Validate backend-shaped Anthropic error responses against the published schema."""
+        responses = self.paths[ANTHROPIC_MESSAGES_PATH]["post"]["responses"]
+        backend_cases = {
+            "400": (
+                "invalid_request_error",
+                {
+                    "code": "INVALID_ARGUMENT",
+                    "message": "messages must contain at least one message.",
+                    "retryable": False,
+                    "retry_after": None,
+                    "param": "messages",
+                    "details": [
+                        {
+                            "field": "messages",
+                            "message": "messages must contain at least one message.",
+                            "reason": "min_length",
+                        }
+                    ],
+                    "replaced_by": None,
+                    "billing": None,
+                },
+            ),
+            "401": (
+                "authentication_error",
+                {
+                    "code": "UNAUTHORIZED",
+                    "message": "Invalid API key.",
+                    "retryable": False,
+                    "retry_after": None,
+                    "param": None,
+                    "details": None,
+                    "replaced_by": None,
+                    "billing": None,
+                },
+            ),
+            "402": (
+                "billing_error",
+                {
+                    "code": "INSUFFICIENT_BALANCE",
+                    "message": "Your API wallet balance is $0.00 and this request costs $0.05.",
+                    "retryable": False,
+                    "retry_after": None,
+                    "param": None,
+                    "details": None,
+                    "replaced_by": None,
+                    "billing": {
+                        "balance": 0.0,
+                        "required": 0.05,
+                        "currency": "USD",
+                        "funding_url": "https://www.hedra.com/develop/billing?add_funds=true",
+                        "reason": None,
+                        "affordable_output_tokens": 0,
+                    },
+                },
+            ),
+            "403": (
+                "permission_error",
+                {
+                    "code": "PERMISSION_DENIED",
+                    "message": "Key is missing required scope(s): chat:write.",
+                    "retryable": False,
+                    "retry_after": None,
+                    "param": None,
+                    "details": None,
+                    "replaced_by": None,
+                    "billing": None,
+                },
+            ),
+            "404": (
+                "not_found_error",
+                {
+                    "code": "NOT_FOUND",
+                    "message": "Model 'unknown-model' not found.",
+                    "retryable": False,
+                    "retry_after": None,
+                    "param": None,
+                    "details": None,
+                    "replaced_by": None,
+                    "billing": None,
+                },
+            ),
+            "429": (
+                "rate_limit_error",
+                {
+                    "code": "RESOURCE_EXHAUSTED",
+                    "message": "Request rate limit exceeded.",
+                    "retryable": True,
+                    "retry_after": 30,
+                    "param": None,
+                    "details": None,
+                    "replaced_by": None,
+                    "billing": None,
+                },
+            ),
+            "500": (
+                "api_error",
+                {
+                    "code": "INTERNAL",
+                    "message": "An unexpected error occurred",
+                    "retryable": False,
+                    "retry_after": None,
+                    "param": None,
+                    "details": None,
+                    "replaced_by": None,
+                    "billing": None,
+                },
+            ),
+            "503": (
+                "overloaded_error",
+                {
+                    "code": "UNAVAILABLE",
+                    "message": "The model is temporarily unavailable.",
+                    "retryable": True,
+                    "retry_after": 5,
+                    "param": None,
+                    "details": None,
+                    "replaced_by": None,
+                    "billing": None,
+                },
+            ),
+            "504": (
+                "timeout_error",
+                {
+                    "code": "DEADLINE_EXCEEDED",
+                    "message": "The model did not answer in time.",
+                    "retryable": True,
+                    "retry_after": 5,
+                    "param": None,
+                    "details": None,
+                    "replaced_by": None,
+                    "billing": None,
+                },
+            ),
+        }
+
+        for status, (expected_type, v3_error) in backend_cases.items():
+            with self.subTest(status=status):
+                self.assertEqual(expected_type, ANTHROPIC_ERROR_TYPES[status])
+                media = responses[status]["content"]["application/json"]
+                self.assertEqual(
+                    media["schema"],
+                    {"$ref": "#/components/schemas/AnthropicErrorResponse"},
+                )
+                validator = Draft202012Validator(
+                    {**media["schema"], "components": self.document["components"]}
+                )
+                # Mirrors _error_body(payload, status_code) in anthropic_messages.py.
+                backend_body = {
+                    "type": "error",
+                    "error": {**v3_error, "type": expected_type},
+                }
+                self.assertTrue(validator.is_valid(backend_body))
+                self.assertTrue(
+                    validator.is_valid(
+                        {**backend_body, "trace_id": "0123456789abcdef0123456789abcdef"}
+                    )
+                )
+                # Published examples must match the Anthropic shape and status type.
+                examples = media.get("examples", {})
+                self.assertTrue(examples, f"Expected examples for status {status}")
+                for name, example in examples.items():
+                    value = example["value"]
+                    self.assertEqual(value.get("type"), "error", name)
+                    self.assertEqual(value["error"]["type"], expected_type, name)
+                    self.assertTrue(validator.is_valid(value), name)
+
+        # Reject non-Anthropic shapes (missing top-level type or OpenAI server_error).
+        schema_500 = responses["500"]["content"]["application/json"]["schema"]
+        validator_500 = Draft202012Validator(
+            {**schema_500, "components": self.document["components"]}
+        )
+        self.assertFalse(
+            validator_500.is_valid(
+                {
+                    "error": {
+                        "code": "INTERNAL",
+                        "message": "An unexpected error occurred",
+                        "retryable": False,
+                        "type": "server_error",
+                    }
+                }
+            )
+        )
+        self.assertFalse(
+            validator_500.is_valid(
+                {
+                    "type": "error",
+                    "error": {
+                        "code": "INTERNAL",
+                        "message": "An unexpected error occurred",
+                        "retryable": False,
+                        "type": "server_error",
+                    },
+                }
+            )
+        )
+        self.assertFalse(
+            validator_500.is_valid(
+                {
+                    "type": "message",
+                    "error": {
+                        "code": "INTERNAL",
+                        "message": "An unexpected error occurred",
+                        "retryable": False,
+                        "type": "api_error",
+                    },
+                }
+            )
+        )
+
+        # Other routes keep the standard v3 ErrorResponse contract.
+        chat_500 = self.paths["/chat/completions"]["post"]["responses"]["500"][
+            "content"
+        ]["application/json"]
+        self.assertEqual(
+            chat_500["schema"], {"$ref": "#/components/schemas/ErrorResponse"}
+        )
+        self.assertEqual(
+            chat_500["examples"]["internal"]["value"]["error"]["type"], "server_error"
+        )
+
+    def test_optional_only_model_input_samples(self):
+        """Empty optional-only input must not emit a lone comma in Python or broken TS."""
+        operation = {
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["input"],
+                            "properties": {
+                                "input": {
+                                    "type": "object",
+                                    "properties": {
+                                        "seed": {"type": "integer"},
+                                    },
+                                }
+                            },
+                        }
+                    }
+                },
+            }
+        }
+        document = {"paths": {"/models/optional-only": {"post": operation}}}
+        samples = [
+            {"lang": "bash", "label": "cURL", "source": "curl ...\n"},
+            {
+                "lang": "python",
+                "label": "hedra-python",
+                "source": (
+                    "from hedra import Hedra, InputOptionalOnly, UnusedHelper\n"
+                    'client = Hedra(api_key="YOUR_API_KEY")\n'
+                    "client.models.submit_optional_only(\n"
+                    "    input=InputOptionalOnly(\n"
+                    "        seed=1,\n"
+                    "    ),\n"
+                    ")\n"
+                ),
+            },
+            {
+                "lang": "typescript",
+                "label": "hedra-node",
+                "source": (
+                    "await client.models.submitOptionalOnly({\n"
+                    "    input: {\n"
+                    "        seed: 1\n"
+                    "    }\n"
+                    "});\n"
+                ),
+            },
+        ]
+        rewritten = published_samples(
+            "/models/optional-only", "post", operation, document, samples
+        )
+        py_source = rewritten[1]["source"]
+        self.assertIn("input=InputOptionalOnly(),", py_source)
+        self.assertNotIn("UnusedHelper", py_source)
+        self.assertEqual(_parse_python_model_input(py_source), {})
+        ts_source = rewritten[2]["source"]
+        self.assertIn("input: {}", ts_source)
+        self.assertEqual(_parse_ts_model_input(ts_source), {})
+
+    def test_python_literal_supplementary_unicode_roundtrip(self):
+        """Supplementary-plane Unicode like 🎬 must round-trip in keys and values."""
+        payload = {
+            "prompt": "Action 🎬 cut",
+            "tags": ["🎬", "🚀"],
+            "metadata": {"🎬": "Scene 🎬", "🎥": "🎞️"},
+        }
+        literal = format_python_literal(payload)
+        self.assertNotIn("\\ud83c", literal.lower())
+        evaluated = ast.literal_eval(literal)
+        self.assertEqual(evaluated, payload)
+        # Every string key and value must be valid UTF-8 (no lone surrogates).
+        json.dumps(evaluated, ensure_ascii=False).encode("utf-8")
+
+        operation = {
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "required": ["input"],
+                            "properties": {
+                                "input": {
+                                    "type": "object",
+                                    "required": ["prompt", "metadata"],
+                                    "properties": {
+                                        "prompt": {
+                                            "type": "string",
+                                            "example": "Action 🎬 cut",
+                                        },
+                                        "metadata": {
+                                            "type": "object",
+                                            "example": {"🎬": "Scene 🎬"},
+                                        },
+                                    },
+                                }
+                            },
+                        }
+                    }
+                },
+            }
+        }
+        document = {"paths": {"/models/unicode-demo": {"post": operation}}}
+        samples = [
+            {"lang": "bash", "label": "cURL", "source": "curl ...\n"},
+            {
+                "lang": "python",
+                "label": "hedra-python",
+                "source": (
+                    "from hedra import Hedra, InputUnicodeDemo\n"
+                    'client = Hedra(api_key="YOUR_API_KEY")\n'
+                    "client.models.submit_unicode_demo(\n"
+                    "    input=InputUnicodeDemo(\n"
+                    '        prompt="placeholder",\n'
+                    "    ),\n"
+                    ")\n"
+                ),
+            },
+        ]
+        rewritten = published_samples(
+            "/models/unicode-demo", "post", operation, document, samples
+        )
+        parsed = _parse_python_model_input(rewritten[1]["source"])
+        self.assertEqual(
+            parsed, {"prompt": "Action 🎬 cut", "metadata": {"🎬": "Scene 🎬"}}
+        )
 
 
 if __name__ == "__main__":

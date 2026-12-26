@@ -55962,7 +55962,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/AnthropicErrorResponse"
+                },
+                "examples": {
+                  "invalid_request": {
+                    "summary": "Invalid request body or unsupported parameter",
+                    "value": {
+                      "type": "error",
+                      "error": {
+                        "code": "INVALID_ARGUMENT",
+                        "message": "messages must contain at least one message.",
+                        "retryable": false,
+                        "param": "messages",
+                        "type": "invalid_request_error"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -55975,6 +55990,7 @@
                   "no_workspace_access": {
                     "summary": "Key no longer reaches its workspace",
                     "value": {
+                      "type": "error",
                       "error": {
                         "code": "PERMISSION_DENIED",
                         "message": "The key's owner is no longer a member of its workspace.",
@@ -55986,6 +56002,7 @@
                   "missing_scope": {
                     "summary": "Key lacks a scope the operation requires",
                     "value": {
+                      "type": "error",
                       "error": {
                         "code": "PERMISSION_DENIED",
                         "message": "Key is missing required scope(s): chat:write.",
@@ -55996,7 +56013,7 @@
                   }
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/AnthropicErrorResponse"
                 }
               }
             }
@@ -56006,7 +56023,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/AnthropicErrorResponse"
+                },
+                "examples": {
+                  "unknown_model": {
+                    "summary": "Unknown language model id",
+                    "value": {
+                      "type": "error",
+                      "error": {
+                        "code": "NOT_FOUND",
+                        "message": "Model 'unknown-model' not found. Consult the public model catalog for valid IDs.",
+                        "retryable": false,
+                        "type": "not_found_error"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -56045,6 +56076,7 @@
                   "rate_limited": {
                     "summary": "Per-key request rate limit exceeded",
                     "value": {
+                      "type": "error",
                       "error": {
                         "code": "RESOURCE_EXHAUSTED",
                         "message": "Request rate limit exceeded: this API key is limited to 60 requests per 60s. Retry after 30s. To follow job progress without polling, stream job status (https://www.hedra.com/docs/api-reference/v3/jobs/stream-job) or subscribe to webhooks (https://www.hedra.com/docs/api-reference/v3/webhooks).",
@@ -56056,7 +56088,7 @@
                   }
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/AnthropicErrorResponse"
                 }
               }
             }
@@ -56069,17 +56101,18 @@
                   "internal": {
                     "summary": "Unexpected server error; internals are never leaked",
                     "value": {
+                      "type": "error",
                       "error": {
                         "code": "INTERNAL",
                         "message": "An unexpected error occurred",
                         "retryable": false,
-                        "type": "server_error"
+                        "type": "api_error"
                       }
                     }
                   }
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/AnthropicErrorResponse"
                 }
               }
             }
@@ -56092,6 +56125,7 @@
                   "missing_credentials": {
                     "summary": "No credential on the request",
                     "value": {
+                      "type": "error",
                       "error": {
                         "code": "UNAUTHORIZED",
                         "message": "Missing credentials. Send 'Authorization: Key <key_id>:<secret>' or 'Authorization: Bearer <token>'.",
@@ -56103,6 +56137,7 @@
                   "invalid_key": {
                     "summary": "Credential present but not valid",
                     "value": {
+                      "type": "error",
                       "error": {
                         "code": "UNAUTHORIZED",
                         "message": "Invalid API key.",
@@ -56113,7 +56148,7 @@
                   }
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/AnthropicErrorResponse"
                 }
               }
             }
@@ -56123,7 +56158,27 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/AnthropicErrorResponse"
+                },
+                "examples": {
+                  "insufficient_balance": {
+                    "summary": "The API wallet cannot cover this request",
+                    "value": {
+                      "type": "error",
+                      "error": {
+                        "code": "INSUFFICIENT_BALANCE",
+                        "message": "Your API wallet balance is $0.00 and this request costs $0.05. The API wallet is funded separately from Studio and pays only for API requests \u2014 add funds at https://www.hedra.com/develop/billing, then retry.",
+                        "retryable": false,
+                        "billing": {
+                          "balance": 0.0,
+                          "required": 0.05,
+                          "currency": "USD",
+                          "funding_url": "https://www.hedra.com/develop/billing?add_funds=true"
+                        },
+                        "type": "billing_error"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -56133,7 +56188,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/AnthropicErrorResponse"
+                },
+                "examples": {
+                  "overloaded": {
+                    "summary": "The model is temporarily unavailable",
+                    "value": {
+                      "type": "error",
+                      "error": {
+                        "code": "UNAVAILABLE",
+                        "message": "The model is temporarily unavailable.",
+                        "retryable": true,
+                        "retry_after": 5,
+                        "type": "overloaded_error"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -56143,7 +56213,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/AnthropicErrorResponse"
+                },
+                "examples": {
+                  "timeout": {
+                    "summary": "The model did not answer in time",
+                    "value": {
+                      "type": "error",
+                      "error": {
+                        "code": "DEADLINE_EXCEEDED",
+                        "message": "The model did not answer in time.",
+                        "retryable": true,
+                        "retry_after": 5,
+                        "type": "timeout_error"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -82793,6 +82878,147 @@
         ],
         "title": "TopOffFailedEvent",
         "type": "object"
+      },
+      "AnthropicErrorType": {
+        "type": "string",
+        "enum": [
+          "invalid_request_error",
+          "authentication_error",
+          "billing_error",
+          "permission_error",
+          "not_found_error",
+          "request_too_large",
+          "rate_limit_error",
+          "api_error",
+          "overloaded_error",
+          "timeout_error"
+        ],
+        "title": "AnthropicErrorType",
+        "description": "The Anthropic error type for an error's HTTP status on `POST /anthropic/v1/messages`."
+      },
+      "AnthropicErrorEnvelope": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Human-readable summary of the error. Fixed per condition \u2014 match on `code`, not on this text."
+          },
+          "retryable": {
+            "type": "boolean",
+            "title": "Retryable",
+            "description": "Whether retrying the same request can succeed. Describes the condition, not a promise \u2014 pair with `retry_after` when present.",
+            "default": false
+          },
+          "retry_after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry After",
+            "description": "Seconds to wait before retrying; set when the error is retryable. Mirrors the `Retry-After` response header."
+          },
+          "param": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Param",
+            "description": "The primary offending input field, when the error is about one specific field."
+          },
+          "details": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/FieldError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details",
+            "description": "Every field-level problem, when the error is a validation failure \u2014 all of them at once, not just the first."
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaced By",
+            "description": "The id of a successor model, set when the requested model has been retired (code `GONE`) and replaced; null otherwise. Lets a client programmatically migrate off a retired model."
+          },
+          "billing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BillingError"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Balance, price, and where to add funds \u2014 set when the request was refused for funds (code `INSUFFICIENT_BALANCE`); null otherwise."
+          },
+          "type": {
+            "$ref": "#/components/schemas/AnthropicErrorType",
+            "description": "The Anthropic error type for this error's HTTP status: `invalid_request_error` (400 and other 4xx), `authentication_error` (401), `billing_error` (402), `permission_error` (403), `not_found_error` (404), `request_too_large` (413), `rate_limit_error` (429), `api_error` (500 and other 5xx), `overloaded_error` (503), and `timeout_error` (504). Match on `code`, which is more specific.",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "type"
+        ],
+        "title": "AnthropicErrorEnvelope"
+      },
+      "AnthropicErrorResponse": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "error",
+            "title": "Type",
+            "description": "Always `error` on Anthropic-formatted error responses."
+          },
+          "error": {
+            "$ref": "#/components/schemas/AnthropicErrorEnvelope"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace Id",
+            "description": "Debug id to quote to support (32-char hex trace id), also emitted as the `X-Trace-Id` response header."
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "error"
+        ],
+        "title": "AnthropicErrorResponse",
+        "description": "Anthropic-compatible top-level error body: ``{\"type\": \"error\", \"error\": {...}}`` keeping the v3 error fields and optional debug id."
       }
     },
     "securitySchemes": {

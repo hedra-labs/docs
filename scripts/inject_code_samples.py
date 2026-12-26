@@ -374,7 +374,7 @@ def format_python_literal(value: Any, indent: int = 8) -> str:
     if isinstance(value, (int, float)):
         return repr(value)
     if isinstance(value, str):
-        return json.dumps(value)
+        return json.dumps(value, ensure_ascii=False)
     pad = " " * indent
     inner = " " * (indent + 4)
     if isinstance(value, list):
@@ -388,7 +388,7 @@ def format_python_literal(value: Any, indent: int = 8) -> str:
         if not value:
             return "{}"
         entries = ",\n".join(
-            f"{inner}{json.dumps(k)}: {format_python_literal(v, indent + 4)}"
+            f"{inner}{format_python_literal(k, indent + 4)}: {format_python_literal(v, indent + 4)}"
             for k, v in value.items()
         )
         return f"{{\n{entries},\n{pad}}}"
@@ -456,28 +456,47 @@ def published_samples(
     for sample in samples:
         source = sample["source"]
         if sample["lang"] == "python":
-            fields = ",\n".join(
-                f"        {key}={format_python_literal(value, 8)}"
-                for key, value in values.items()
-            ) + ","
-            source = re.sub(
-                r"(input=Input\w+\(\n).*?(?=\n    \),)",
-                lambda m: m[1] + fields,
-                source,
-                flags=re.S,
-            )
+            if values:
+                fields = (
+                    ",\n".join(
+                        f"        {key}={format_python_literal(value, 8)}"
+                        for key, value in values.items()
+                    )
+                    + ","
+                )
+                source = re.sub(
+                    r"(input=Input\w+\(\n).*?(?=\n    \),)",
+                    lambda m: m[1] + fields,
+                    source,
+                    flags=re.S,
+                )
+            else:
+                source = re.sub(
+                    r"(input=Input\w+\()\n(?:.*?\n)?    (\),)",
+                    r"\1\2",
+                    source,
+                    flags=re.S,
+                )
             source = prune_unused_python_imports(source)
         elif sample["lang"] == "typescript":
-            fields = ",\n".join(
-                f"        {key}: {format_ts_literal(value, 8)}"
-                for key, value in values.items()
-            )
-            source = re.sub(
-                r"(input: \{\n).*?(?=\n    \})",
-                lambda m: m[1] + fields,
-                source,
-                flags=re.S,
-            )
+            if values:
+                fields = ",\n".join(
+                    f"        {key}: {format_ts_literal(value, 8)}"
+                    for key, value in values.items()
+                )
+                source = re.sub(
+                    r"(input: \{\n).*?(?=\n    \})",
+                    lambda m: m[1] + fields,
+                    source,
+                    flags=re.S,
+                )
+            else:
+                source = re.sub(
+                    r"(input: \{)\n(?:.*?\n)?    (\})",
+                    r"\1\2",
+                    source,
+                    flags=re.S,
+                )
         sample["source"] = source
     return samples
 

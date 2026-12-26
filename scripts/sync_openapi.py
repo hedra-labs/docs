@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 from pathlib import Path
 from typing import Any
@@ -142,11 +143,180 @@ def apply_tag_order(document: dict[str, Any], order: list[str]) -> None:
     tags.sort(key=lambda tag: rank.get(tag.get("name"), len(order)))
 
 
+ANTHROPIC_MESSAGES_PATH = "/anthropic/v1/messages"
 LANGUAGE_ROUTES = {
     "/chat/completions": ("messages", "choices"),
     "/responses": ("input", "output"),
-    "/anthropic/v1/messages": ("messages", "content"),
+    ANTHROPIC_MESSAGES_PATH: ("messages", "content"),
 }
+# Matches _ERROR_TYPES in hedra-labs/diffusion
+# src/apps/api/internal/web_app/v3/llm/anthropic_messages.py.
+ANTHROPIC_ERROR_TYPES = {
+    "400": "invalid_request_error",
+    "401": "authentication_error",
+    "402": "billing_error",
+    "403": "permission_error",
+    "404": "not_found_error",
+    "413": "request_too_large",
+    "429": "rate_limit_error",
+    "500": "api_error",
+    "503": "overloaded_error",
+    "504": "timeout_error",
+}
+ANTHROPIC_DEFAULT_EXAMPLES: dict[str, dict[str, Any]] = {
+    "400": {
+        "invalid_request": {
+            "summary": "Invalid request body or unsupported parameter",
+            "value": {
+                "type": "error",
+                "error": {
+                    "code": "INVALID_ARGUMENT",
+                    "message": "messages must contain at least one message.",
+                    "retryable": False,
+                    "param": "messages",
+                    "type": "invalid_request_error",
+                },
+            },
+        }
+    },
+    "402": {
+        "insufficient_balance": {
+            "summary": "The API wallet cannot cover this request",
+            "value": {
+                "type": "error",
+                "error": {
+                    "code": "INSUFFICIENT_BALANCE",
+                    "message": (
+                        "Your API wallet balance is $0.00 and this request costs $0.05. "
+                        "The API wallet is funded separately from Studio and pays only "
+                        "for API requests \u2014 add funds at https://www.hedra.com/develop/billing, "
+                        "then retry."
+                    ),
+                    "retryable": False,
+                    "billing": {
+                        "balance": 0.0,
+                        "required": 0.05,
+                        "currency": "USD",
+                        "funding_url": "https://www.hedra.com/develop/billing?add_funds=true",
+                    },
+                    "type": "billing_error",
+                },
+            },
+        }
+    },
+    "404": {
+        "unknown_model": {
+            "summary": "Unknown language model id",
+            "value": {
+                "type": "error",
+                "error": {
+                    "code": "NOT_FOUND",
+                    "message": (
+                        "Model 'unknown-model' not found. "
+                        "Consult the public model catalog for valid IDs."
+                    ),
+                    "retryable": False,
+                    "type": "not_found_error",
+                },
+            },
+        }
+    },
+    "503": {
+        "overloaded": {
+            "summary": "The model is temporarily unavailable",
+            "value": {
+                "type": "error",
+                "error": {
+                    "code": "UNAVAILABLE",
+                    "message": "The model is temporarily unavailable.",
+                    "retryable": True,
+                    "retry_after": 5,
+                    "type": "overloaded_error",
+                },
+            },
+        }
+    },
+    "504": {
+        "timeout": {
+            "summary": "The model did not answer in time",
+            "value": {
+                "type": "error",
+                "error": {
+                    "code": "DEADLINE_EXCEEDED",
+                    "message": "The model did not answer in time.",
+                    "retryable": True,
+                    "retry_after": 5,
+                    "type": "timeout_error",
+                },
+            },
+        }
+    },
+}
+
+
+def anthropic_error_type(status: str) -> str:
+    default = "api_error" if status.startswith("5") else "invalid_request_error"
+    return ANTHROPIC_ERROR_TYPES.get(status, default)
+
+
+def register_anthropic_error_schemas(schemas: dict[str, Any]) -> None:
+    """Publish Anthropic-shaped error schemas for POST /anthropic/v1/messages."""
+    error_response = schemas.get("ErrorResponse")
+    error_envelope = schemas.get("ErrorEnvelope")
+    if not isinstance(error_response, dict) or not isinstance(error_envelope, dict):
+        return
+
+    schemas["AnthropicErrorType"] = {
+        "type": "string",
+        "enum": list(ANTHROPIC_ERROR_TYPES.values()),
+        "title": "AnthropicErrorType",
+        "description": (
+            "The Anthropic error type for an error's HTTP status on "
+            "`POST /anthropic/v1/messages`."
+        ),
+    }
+
+    anthropic_envelope = copy.deepcopy(error_envelope)
+    anthropic_envelope["title"] = "AnthropicErrorEnvelope"
+    anthropic_envelope["properties"]["type"] = {
+        "$ref": "#/components/schemas/AnthropicErrorType",
+        "description": (
+            "The Anthropic error type for this error's HTTP status: "
+            "`invalid_request_error` (400 and other 4xx), "
+            "`authentication_error` (401), `billing_error` (402), "
+            "`permission_error` (403), `not_found_error` (404), "
+            "`request_too_large` (413), `rate_limit_error` (429), "
+            "`api_error` (500 and other 5xx), `overloaded_error` (503), "
+            "and `timeout_error` (504). Match on `code`, which is more specific."
+        ),
+        "readOnly": True,
+    }
+    schemas["AnthropicErrorEnvelope"] = anthropic_envelope
+
+    response_properties: dict[str, Any] = {
+        "type": {
+            "type": "string",
+            "const": "error",
+            "title": "Type",
+            "description": "Always `error` on Anthropic-formatted error responses.",
+        },
+        "error": {"$ref": "#/components/schemas/AnthropicErrorEnvelope"},
+    }
+    if "trace_id" in error_response.get("properties", {}):
+        response_properties["trace_id"] = copy.deepcopy(
+            error_response["properties"]["trace_id"]
+        )
+    schemas["AnthropicErrorResponse"] = {
+        "properties": response_properties,
+        "type": "object",
+        "required": ["type", "error"],
+        "title": "AnthropicErrorResponse",
+        "description": (
+            'Anthropic-compatible top-level error body: '
+            '``{"type": "error", "error": {...}}`` keeping the v3 error fields '
+            "and optional debug id."
+        ),
+    }
 
 
 def language_contract(operation: dict[str, Any], path: str) -> None:
@@ -258,6 +428,8 @@ def publish_contracts(document: dict[str, Any]) -> None:
             language["description"] += (
                 "\n\nCanonical values include " + ", ".join(language.pop("enum")) + "."
             )
+    if ANTHROPIC_MESSAGES_PATH in document["paths"]:
+        register_anthropic_error_schemas(schemas)
     for path, item in document["paths"].items():
         if path in LANGUAGE_ROUTES:
             language_contract(item["post"], path)
@@ -269,11 +441,15 @@ def publish_contracts(document: dict[str, Any]) -> None:
                 continue
             for status, response in operation.get("responses", {}).items():
                 media = response.get("content", {}).get("application/json", {})
-                if (
-                    media.get("schema", {}).get("$ref")
-                    != "#/components/schemas/ErrorResponse"
+                if media.get("schema", {}).get("$ref") not in (
+                    "#/components/schemas/ErrorResponse",
+                    "#/components/schemas/AnthropicErrorResponse",
                 ):
                     continue
+                if path == ANTHROPIC_MESSAGES_PATH:
+                    media["schema"] = {
+                        "$ref": "#/components/schemas/AnthropicErrorResponse"
+                    }
                 examples = media.get("examples", {})
                 if path == "/sandboxes/gpu-prices":
                     media.pop("examples", None)
@@ -296,26 +472,41 @@ def publish_contracts(document: dict[str, Any]) -> None:
                     examples.pop("job_not_found", None)
                 if path not in LANGUAGE_ROUTES and not path.startswith("/models/"):
                     examples.pop("missing_scope", None)
+                if (
+                    path == ANTHROPIC_MESSAGES_PATH
+                    and not examples
+                    and status in ANTHROPIC_DEFAULT_EXAMPLES
+                ):
+                    examples = copy.deepcopy(ANTHROPIC_DEFAULT_EXAMPLES[status])
+                    media["examples"] = examples
                 if not examples:
                     media.pop("examples", None)
                 for name, entry in examples.items():
-                    error = entry.get("value", {}).get("error")
+                    value = entry.get("value")
+                    error = value.get("error") if isinstance(value, dict) else None
                     if not error:
                         continue
                     if name == "missing_scope" and path in LANGUAGE_ROUTES:
                         error["message"] = (
                             "Key is missing required scope(s): chat:write."
                         )
-                    error["type"] = {
-                        "401": "authentication_error",
-                        "403": "permission_error",
-                        "429": "rate_limit_error",
-                    }.get(
-                        status,
-                        "server_error"
-                        if status.startswith("5")
-                        else "invalid_request_error",
-                    )
+                    if path == ANTHROPIC_MESSAGES_PATH:
+                        error["type"] = anthropic_error_type(status)
+                        entry["value"] = {
+                            "type": "error",
+                            **{k: v for k, v in value.items() if k != "type"},
+                        }
+                    else:
+                        error["type"] = {
+                            "401": "authentication_error",
+                            "403": "permission_error",
+                            "429": "rate_limit_error",
+                        }.get(
+                            status,
+                            "server_error"
+                            if status.startswith("5")
+                            else "invalid_request_error",
+                        )
 
 
 def main() -> None:
