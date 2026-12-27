@@ -1,0 +1,52 @@
+---
+icon:
+  name: "brain"
+  style: "regular"
+title: "Mechanistic interpretability"
+description: "How Hedra tests which parts of a model cause a behavior and uses that evidence to steer inference or guide fine-tuning."
+---
+
+Imagine a video of two identical machines. The prompt asks only the left machine
+to move, but both move together. Scoring the clip tells you the model failed.
+Mechanistic interpretability asks which computations inside the model made the
+second machine move.
+
+## Test a causal explanation
+
+1. **Define success.** Check that the requested machine moves and the other stays still.
+   A completely frozen video fails the first check.
+2. **Find candidates.** Compare internal activations across prompts that swap
+   which machine should move. Look for attention heads that track the instruction.
+3. **Intervene.** Change the candidate heads' contribution during inference and
+   repeat the evaluation. Compare against the original model and control interventions.
+4. **Check for side effects.** Test prompts where both machines should move.
+   Check whether motion, scene content, and image quality hold up.
+
+## Two ways to use the evidence
+
+### Steer a video model during inference
+
+In [Hedra's mINT study](https://www.hedra.com/blog/mechanistic-interpretability-framework-world-models),
+researchers steered three attention heads in MiniMax H3 while keeping the model
+weights fixed. On a 256-clip selective-motion evaluation, the original model
+passed 39 cases (15.2%). With steering, it passed 199 (77.7%).
+
+### Choose what to fine-tune in a robot policy
+
+In [Hedra's robotics study](https://www.hedra.com/blog/hedra-uses-mechanistic-interpretability-for-continual-learning-in-robotics),
+researchers compared the policy's predicted actions under different lighting
+conditions. They used the differences to select three projections for fine-tuning.
+In simulation, success under low light rose from 39% to 78% **on the five tasks
+with the largest gains**. Those numbers describe a selected subset of tasks.
+
+## Apply this to your own evaluation
+
+You can [generate clips](/pages/developer/v3/generate-video) and
+[score outcomes](/pages/developer/v3/sandbox-evaluation) using the public platform.
+Testing an internal intervention requires access to the model's forward pass.
+The studies describe research methods. The hosted video API does not expose
+attention-head controls.
+
+If you have model code and weights you can instrument, start with a
+[GPU sandbox](/pages/developer/v3/sandbox-gpu). For more studies, explore
+[Hedra's interpretability research](https://www.hedra.com/research/mechanistic-interpretability).

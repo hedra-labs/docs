@@ -83,6 +83,7 @@
             "pages": [
               "index",
               "pages/developer/v3/platform",
+              "pages/developer/v3/mechanistic-interpretability",
               "pages/developer/v3/mcp",
               "pages/developer/v3/authentication",
               "pages/developer/v3/billing"
