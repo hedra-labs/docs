@@ -1,4 +1,7 @@
 ---
+icon:
+  name: "key"
+  style: "regular"
 title: "Authentication and API keys"
 description: "Create a v3 key, authenticate HTTP and SDK requests, and choose scopes for your integration."
 ---
@@ -22,6 +25,14 @@ are different header formats, not separate API wallets.
 Choose the scopes required by the endpoints you call. A `403` can indicate a
 missing scope or unavailable workspace access; a `401` indicates invalid or
 missing credentials. Language-model calls require `chat:write`.
+
+## Sandbox scopes
+
+Use `sandboxes:read` to inspect sandboxes and `sandboxes:write` to create or stop them.
+Add `sandboxes:exec` to run commands, open shells, or copy files.
+The [sandbox CLI reference](/pages/developer/v3/sandbox-cli#sign-in-with-a-key-that-holds-the-sandbox-scopes) lists scope combinations.
+
+## Key management
 
 See the **Access** API reference for creating, listing, rotating, and deleting
 keys, and minting tokens. See [Errors and retries](/pages/developer/v3/errors-and-retries)
