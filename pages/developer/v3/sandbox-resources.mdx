@@ -1,0 +1,64 @@
+---
+title: "Sandbox resources and pricing"
+sidebarTitle: "Resources and pricing"
+description: "Size a CPU sandbox, choose a GPU and container image, and compare on-demand and spot capacity."
+---
+
+## CPU
+
+A new `shell --image` session without `--gpu` uses one CPU core and 2 GB of memory.
+For a named sandbox, set `--resources.cpu` and `--resources.memory-gb` as in the
+[evaluation example](/pages/developer/v3/sandbox-evaluation).
+
+Multiply the number of cores by the hourly core rate, then add the memory in GB
+times the hourly memory rate. [CPU pricing](https://www.hedra.com/cpu-sandboxes)
+lists common sizes. The wallet prepays in 15-minute increments and receives the
+unused portion back when the CPU sandbox stops.
+
+A CPU sandbox supports one replica. It can use Config variables but cannot
+reference [Secrets](/pages/developer/v3/environment-variables).
+Port health checks and restricted egress policies require GPU hardware.
+
+## GPU
+
+```bash
+hedra-cli sandbox gpus --format json
+hedra-cli sandbox quota
+```
+
+Use the workspace list for current rates, supported GPU counts, and availability.
+Quota limits how many GPUs you can hold. It does not reserve capacity.
+For a single replica, multiply the per-GPU hourly price by the requested GPU count.
+Check [public list prices](https://www.hedra.com/pricing) for included CPU, RAM, and scratch space.
+
+| Hardware | Image choice |
+| --- | --- |
+| NVIDIA B300 or RTX PRO 6000 | Use a build with Blackwell support, such as the CUDA 13 image in the [GPU quickstart](/pages/developer/v3/sandbox-gpu). |
+| NVIDIA RTX 4090, H100, or H200 | Choose a CUDA build that supports the device. Check whether the offer requires spot. |
+| AMD MI355X | Use a ROCm build that supports MI355X. Check `gpu_counts` before choosing the device count. |
+
+### Spot capacity
+
+Choose spot for work you can restart. Hedra can reclaim the instance at any time,
+including its local disk. Copy checkpoints out regularly. A spot request never
+falls back to the on-demand rate.
+
+If your workspace offers B300 spot, check the rate and run this in a terminal.
+
+```bash
+hedra-cli sandbox shell --spot --gpu b300:1 \
+  --image pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime \
+  --max-duration 15m
+```
+
+Type `exit` to stop the original session. For `sandbox create`, use `--spot '{}'`.
+
+## Control runtime
+
+For wallet-funded work, set `--max-duration` on a new shell or `--ttl-seconds`
+on a named sandbox. An idle sandbox can still incur charges. Use
+[an inactivity timeout](/pages/developer/v3/sandbox-cli#create-a-sandbox) for interactive work.
+[Inspect and stop](/pages/developer/v3/sandbox-cli#list-inspect-and-stop) any sessions you no longer need.
+
+If `billing_mode` is `capacity_reservation`, the reservation covers the sandbox
+and `ttl_seconds` does not apply. Stop it explicitly when finished.

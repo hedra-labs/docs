@@ -1,0 +1,52 @@
+---
+title: "Run PyTorch in a GPU sandbox"
+sidebarTitle: "GPU quickstart"
+description: "Find an available NVIDIA GPU, launch a CUDA container, and verify that PyTorch can run on it."
+---
+
+Use a workspace with [GPU access](https://www.hedra.com/develop/sandboxes) and a
+[funded API wallet](https://www.hedra.com/develop/billing). This example requests one on-demand GPU for up to 15 minutes.
+
+## Check availability and price
+
+```bash
+npm install --global @hedra/cli@latest
+hedra-cli auth login
+hedra-cli sandbox gpus
+hedra-cli sandbox quota
+```
+
+Check the hourly rate, free capacity, and quota before starting.
+The example uses a B300. If your workspace offers an on-demand RTX 4090 instead,
+replace `b300:1` with `rtx4090:1`. For AMD GPUs, [choose a ROCm image](/pages/developer/v3/sandbox-resources).
+
+## Open a GPU shell
+
+Run this in an interactive terminal.
+
+```bash
+hedra-cli sandbox shell --gpu b300:1 \
+  --image pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime \
+  --max-duration 15m
+```
+
+At the remote prompt, create a tensor on the GPU and sum its values.
+
+```bash
+python -c 'import torch; print(torch.cuda.get_device_name(0)); print(torch.arange(5, device="cuda").sum().item())'
+```
+
+You should see the GPU name followed by `10`. If PyTorch detects the device but
+cannot run the calculation, check the image's CUDA and PyTorch support for that GPU.
+
+## Stop the sandbox
+
+```bash
+exit
+```
+
+Exiting the original shell stops the sandbox. If the connection drops, use
+[the CLI to check and stop it](/pages/developer/v3/sandbox-cli#list-inspect-and-stop).
+
+Next, [copy your own code](/pages/developer/v3/sandbox-cli#copy-files) into a named sandbox
+or [compare spot and on-demand capacity](/pages/developer/v3/sandbox-resources).

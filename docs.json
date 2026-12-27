@@ -33,6 +33,11 @@
           "href": "https://discord.com/invite/KXeUUa6cXD"
         },
         {
+          "anchor": "Sandboxes in Console",
+          "icon": "cpu",
+          "href": "https://www.hedra.com/develop/sandboxes"
+        },
+        {
           "anchor": "Model APIs in Console",
           "icon": "layout-grid",
           "href": "https://www.hedra.com/develop/models"
@@ -52,14 +57,13 @@
     "products": [
       {
         "product": "Developer platform",
-        "description": "Multimodal inference and post-training",
+        "description": "CPU and GPU sandboxes, Model APIs, and post-training",
         "icon": "code",
         "groups": [
           {
             "group": "Start here",
             "pages": [
               "index",
-              "pages/developer/v3/quickstart",
               "pages/developer/v3/platform",
               "pages/developer/v3/mcp",
               "pages/developer/v3/authentication",
@@ -67,8 +71,22 @@
             ]
           },
           {
+            "group": "Sandboxes",
+            "pages": [
+              "pages/developer/v3/sandboxes",
+              "pages/developer/v3/sandbox-cpu",
+              "pages/developer/v3/sandbox-gpu",
+              "pages/developer/v3/sandbox-evaluation",
+              "pages/developer/v3/sandbox-resources",
+              "pages/developer/v3/sandbox-api",
+              "pages/developer/v3/environment-variables",
+              "pages/developer/v3/sandbox-cli"
+            ]
+          },
+          {
             "group": "Model APIs",
             "pages": [
+              "pages/developer/v3/quickstart",
               "pages/developer/v3/model-catalog",
               "pages/developer/v3/chat-completions",
               "pages/developer/v3/model-jobs",
@@ -93,9 +111,7 @@
             "group": "SDKs and tools",
             "pages": [
               "pages/developer/v3/sdks",
-              "pages/developer/v3/coding-agents",
-              "pages/developer/v3/sandbox-cli",
-              "pages/developer/v3/environment-variables"
+              "pages/developer/v3/coding-agents"
             ]
           },
           {
@@ -774,7 +790,7 @@
       "autogenerate": false
     }
   },
-  "description": "Hedra provides post-training and inference for real-world AI. Start with Model APIs, then explore model adaptation and deployment options.",
+  "description": "Run custom code in CPU and GPU sandboxes, call hosted Model APIs, and explore post-training and deployment on Hedra.",
   "feedback": {
     "thumbs": true,
     "edits": false,

@@ -1,54 +1,44 @@
 ---
 title: "Build with Hedra"
 sidebarTitle: "Overview"
-description: "Hedra provides post-training and inference for real-world AI. Start with Model APIs for language, vision, image, video, and audio workloads."
+description: "Run your code in CPU and GPU sandboxes or call hosted models for language, vision, image, video, and audio."
 ---
 
-Hedra helps teams adapt models to their workloads, optimize inference, and serve models in production. See [how Hedra works](https://www.hedra.com/company).
-
-Use **Model APIs** to run inference without managing GPUs. Each quickstart
-walks you through creating an API key, funding your API wallet, and making
-your first v3 request.
-
 <CardGroup cols={2}>
-  <Card title="Understand images and reason" icon="code" href="/pages/developer/v3/quickstart">
-    Send an image and a question. Read the answer directly from the chat API response.
+  <Card title="Run code on CPU" icon="terminal" href="/pages/developer/v3/sandbox-cpu">
+    Open a Python shell, test an agent tool, or score a batch of predictions.
   </Card>
-  <Card title="Generate images, video, or audio" icon="layout-grid" href="/pages/developer/v3/model-jobs">
-    Submit a model job, follow its progress, and retrieve the output.
+  <Card title="Run code on GPU" icon="cpu" href="/pages/developer/v3/sandbox-gpu">
+    Choose a GPU, start a container, and run a PyTorch calculation.
+  </Card>
+  <Card title="Language and vision" icon="code" href="/pages/developer/v3/quickstart">
+    Ask a question about an image with the OpenAI-compatible API.
+  </Card>
+  <Card title="Generate media" icon="layout-grid" href="/pages/developer/v3/model-jobs">
+    Submit an image, video, or audio job and retrieve the result.
   </Card>
 </CardGroup>
 
-[Choose a model](/pages/developer/v3/model-catalog) to check its inputs, limits,
-and pricing. To use Hedra from an assistant or your terminal, start with
-[MCP setup](/pages/developer/v3/mcp) or
-[SDKs and developer tools](/pages/developer/v3/sdks).
+Use [Sandboxes](/pages/developer/v3/sandboxes) when you need control over the
+code, dependencies, or hardware. Use [Model APIs](/pages/developer/v3/model-catalog)
+when you want Hedra to run the model for you. Both draw from your
+[API wallet](/pages/developer/v3/billing) for pay-as-you-go usage.
 
-## Docs and console
+## Examples
 
-Use these docs for integration guides, examples, and the API reference.
-[Open the console](https://www.hedra.com/develop) to try models, inspect jobs,
-and manage API access and billing. To start an integration,
-[get an API key](https://www.hedra.com/develop/api-keys).
+- [Score predictions in a CPU sandbox](/pages/developer/v3/sandbox-evaluation) and copy the results back to your machine.
+- [Forward a port](/pages/developer/v3/sandbox-cli#forward-a-port) to work with a remote service from localhost.
+- [Turn an image into a video](/pages/developer/v3/chain-generations) by passing one job's output to another.
+- [Connect a coding agent](/pages/developer/v3/coding-agents) to a Hedra-hosted model.
 
-## From inference to post-training
+## Tools and access
 
-Hedra's research and infrastructure connect model adaptation, evaluation, and
-deployment for real-world workloads. For physical AI models, bringing your own
-model, or deploying on your own infrastructure, start with
-[Platform and availability](/pages/developer/v3/platform) and
-[deployment options](https://www.hedra.com/inference).
+[Open the console](https://www.hedra.com/develop) to manage workspaces, keys, and billing.
+For integrations, see [API keys](/pages/developer/v3/authentication),
+[SDKs and CLI](/pages/developer/v3/sdks), or [MCP setup](/pages/developer/v3/mcp).
 
-World Model Runtime is Hedra's engine for multimodal workloads. Hedra Training connects
-model adaptation and evaluation with deployment. GPU Sandboxes provide isolated
-compute for custom code and pipelines.
-
-Training and GPU Sandboxes are currently **research previews**. See
-[Hedra's platform overview](https://www.hedra.com/) or
-[contact the engineering team](https://www.hedra.com/enterprise) to discuss access
-and supported workloads.
-
-## Existing integrations
+For model adaptation, World Model Runtime, and custom deployments, see
+[Platform and availability](/pages/developer/v3/platform). Hedra Training is a research preview.
 
 For help moving an existing v2 integration to v3,
 [request the migration guide from Hedra Support](https://www.hedra.com/support).

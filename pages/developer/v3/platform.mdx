@@ -1,7 +1,7 @@
 ---
 title: "Hedra infrastructure and availability"
 sidebarTitle: "Platform and availability"
-description: "Understand Hedra's Model APIs, World Model Runtime, model adaptation, and deployment options, including research-preview access."
+description: "Understand Hedra's CPU and GPU sandboxes, Model APIs, World Model Runtime, model adaptation, and deployment options, including research-preview access."
 ---
 
 Hedra provides post-training and inference for real-world AI. [Model Factory](https://www.hedra.com/model-factory) connects model adaptation, evaluation, and deployment. The [Krea 3 engineering report](https://www.hedra.com/blog/optimizing-krea-3-inference-on-amd-instinct-mi355x) shows how Hedra optimizes production inference.
@@ -14,10 +14,11 @@ adaptation and compute.
 
 | Workload | Integration | Getting started |
 | --- | --- | --- |
+| Run scripts, tests, and evaluations | CPU sandboxes in enabled workspaces | [CPU quickstart](/pages/developer/v3/sandbox-cpu) |
+| Run accelerated code in your own image | GPU sandboxes, subject to workspace access, quota, and capacity | [GPU quickstart](/pages/developer/v3/sandbox-gpu) |
 | Image understanding and text reasoning | Supported models through `/v3/chat/completions`; compatibility routes also include `/v3/responses` and `/v3/anthropic/v1/messages` | [Vision and reasoning quickstart](/pages/developer/v3/quickstart) |
 | Image, video, and audio generation | Asynchronous jobs through `/v3/models/{model}` | [Model-job quickstart](/pages/developer/v3/model-jobs) |
 | Model adaptation and evaluation | Hedra Training, a research preview | [Discuss access](https://www.hedra.com/enterprise) |
-| Isolated compute for custom code and pipelines | GPU Sandboxes, a research preview | [Discuss your workload](https://www.hedra.com/enterprise) |
 
 [Choose a model](/pages/developer/v3/model-catalog) to check its current inputs,
 outputs, limits, and price. Supported features and modalities vary by endpoint.
@@ -37,7 +38,7 @@ quickstart returns text; it is not a robot-control or world-action endpoint.
 
 You can call Model APIs directly from your application without managing GPUs
 or separate provider accounts.
-Bringing your own model or deploying on your own infrastructure has a separate
+Managed deployment of your own model or deployment on your own infrastructure has a separate
 onboarding process. See [deployment options](https://www.hedra.com/inference)
 and [contact engineering](https://www.hedra.com/enterprise) with your model,
 expected input/output sizes, throughput, latency target, and infrastructure requirements.
