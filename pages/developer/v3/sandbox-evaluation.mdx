@@ -1,0 +1,62 @@
+---
+icon:
+  name: "checklist"
+  style: "regular"
+title: "Score predictions in a CPU sandbox"
+sidebarTitle: "Example: score predictions"
+description: "Copy a local dataset into a named CPU sandbox, run a Python evaluation, and save the score locally."
+---
+
+After the [CPU quickstart](/pages/developer/v3/sandbox-cpu), try a repeatable evaluation.
+Run each block in the same **local** Bash terminal. The sandbox runs only the scoring code.
+Use a fresh directory for the example files.
+
+## Prepare a small dataset
+
+```bash
+printf 'expected,actual\ncat,cat\ndog,cat\nbird,bird\n' > predictions.csv
+```
+
+## Create the environment
+
+This uses paid CPU time. The 15-minute limit bounds the session if you forget to stop it.
+
+```bash
+name="eval-$(date +%s)"
+hedra-cli sandbox create --name "$name" --image python:3.12-slim \
+  --resources.cpu 2 --resources.memory-gb 4 --idle true --ttl-seconds 900
+hedra-cli sandbox get --sandbox "$name"
+```
+
+Continue only after creation succeeds and the instance reports `running`.
+If it shows `starting`, repeat the `get` command. If it fails, inspect `failure_reason`.
+
+## Run and retrieve the evaluation
+
+```bash
+hedra-cli sandbox cp ./predictions.csv "$name":/tmp/predictions.csv
+hedra-cli sandbox exec "$name" -- python -c '
+import csv
+from pathlib import Path
+
+with open("/tmp/predictions.csv") as f:
+    rows = list(csv.DictReader(f))
+correct = sum(row["expected"] == row["actual"] for row in rows)
+Path("/tmp/score.txt").write_text(f"{correct}/{len(rows)} correct\n")
+'
+hedra-cli sandbox cp "$name":/tmp/score.txt ./score.txt
+cat score.txt
+```
+
+Expect `2/3 correct`. Replace the CSV with predictions from your own
+[model calls](/pages/developer/v3/chat-completions) and rerun this block
+while the sandbox is running. Keep your API key on your local machine.
+
+## Stop the sandbox
+
+Exiting `exec` leaves the named sandbox running. After saving your results,
+stop it even if the evaluation failed.
+
+```bash
+hedra-cli sandbox stop --sandbox "$name"
+```

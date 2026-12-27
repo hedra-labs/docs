@@ -1,0 +1,61 @@
+---
+icon:
+  name: "api"
+  style: "regular"
+title: "Manage sandboxes over HTTP"
+sidebarTitle: "REST API walkthrough"
+description: "Create a CPU sandbox, check its status and billing, and stop it by ID with the v3 REST API."
+---
+
+Set `HEDRA_API_KEY` to a [server-side key](/pages/developer/v3/authentication)
+with `sandboxes:read` and `sandboxes:write`. Use a workspace with CPU access and
+a funded wallet. These Bash examples use `curl`, `jq`, and `uuidgen`.
+
+## Create once
+
+This creates a paid CPU sandbox with a 15-minute limit. Generate one
+idempotency key per intended sandbox.
+
+```bash
+base=https://api.hedra.com/v3/sandboxes
+request_id=$(uuidgen)
+```
+
+```bash
+response=$(curl --fail-with-body -sS "$base" \
+  -H "Authorization: Key $HEDRA_API_KEY" \
+  -H "Idempotency-Key: $request_id" \
+  -H "Content-Type: application/json" \
+  -d '{"image":"python:3.12-slim","resources":{"cpu":2,"memory_gb":4},"idle":true,"ttl_seconds":900}')
+id=$(printf '%s' "$response" | jq -er '.id')
+printf '%s\n' "$id"
+```
+
+A successful create returns HTTP 201. Continue only with a `sandbox_` ID.
+If the response is lost, retry with the same request body and `request_id`.
+If creation is still in progress, follow `Retry-After`.
+
+## Inspect the instance
+
+```bash
+curl --fail-with-body -sS "$base/${id:?Missing sandbox ID}" \
+  -H "Authorization: Key $HEDRA_API_KEY" | jq '{status, instances, billing, ttl_ends_at}'
+```
+
+When the instance is `running`, you can [run commands](/pages/developer/v3/sandbox-cli#run-commands)
+from the CLI with the same workspace and an additional `sandboxes:exec` scope.
+
+```bash
+hedra-cli sandbox exec "${id:?Missing sandbox ID}" -- python --version
+```
+
+## Stop by ID
+
+```bash
+curl --fail-with-body -sS -X POST "$base/${id:?Missing sandbox ID}/stop" \
+  -H "Authorization: Key $HEDRA_API_KEY"
+```
+
+Inspect the same ID again to confirm the transition from `stopping` to `ended`.
+See the [v3 OpenAPI schema](https://api.hedra.com/v3/openapi.json) for the
+`Sandboxes` operations, including GPU discovery, quota, events, and saved logs.

@@ -1,0 +1,43 @@
+---
+icon:
+  name: "box"
+  style: "regular"
+title: "CPU and GPU sandboxes"
+sidebarTitle: "Overview"
+description: "Run your own container on Hedra. Choose CPU or GPU, execute commands, and copy results back before you stop."
+---
+
+Start on CPU for scripts, data preparation, and tests. Add a GPU when your code
+needs an accelerator, for example to run a vision model over video frames.
+Both use the same CLI for commands, file transfers, and port forwarding.
+
+<CardGroup cols={2}>
+  <Card title="CPU quickstart" icon="terminal" href="/pages/developer/v3/sandbox-cpu">
+    Run Python, preprocess data, or test a tool without a GPU.
+  </Card>
+  <Card title="GPU quickstart" icon="cpu" href="/pages/developer/v3/sandbox-gpu">
+    Check capacity, choose a compatible image, and verify GPU access.
+  </Card>
+</CardGroup>
+
+## Choose how to run
+
+| Goal | Start here | When it stops |
+| --- | --- | --- |
+| Try a command interactively | [Open a new shell](/pages/developer/v3/sandbox-cpu) with `shell --image` | Exit the original shell or reach its time limit |
+| Run several tests in one environment | [Create a named sandbox](/pages/developer/v3/sandbox-evaluation) with `--idle true` | Stop it explicitly or set an end time |
+| Run a batch job | [Supply a command](/pages/developer/v3/sandbox-cli#create-a-sandbox) | The main process exits, unless you configured a restart |
+| Automate provisioning | [Use the REST API](/pages/developer/v3/sandbox-api) | Set a time limit and stop by ID |
+
+## Access and cost
+
+Check [Sandboxes in the console](https://www.hedra.com/develop/sandboxes) for your workspace's hardware options.
+If the option you need is missing, [contact Hedra](https://www.hedra.com/enterprise) with your workload and hardware requirements.
+Check [resources and pricing](/pages/developer/v3/sandbox-resources) before starting a paid session.
+
+## Work inside a sandbox
+
+- [Run commands](/pages/developer/v3/sandbox-cli#run-commands) and [read logs](/pages/developer/v3/sandbox-cli#read-the-output).
+- [Copy files](/pages/developer/v3/sandbox-cli#copy-files) before the sandbox ends. Treat its local disk as temporary.
+- [Forward a port](/pages/developer/v3/sandbox-cli#forward-a-port) to your machine or [expose an endpoint](/pages/developer/v3/sandbox-cli#reach-a-sandboxs-url).
+- [Configure environment variables](/pages/developer/v3/environment-variables) and check which GPUs support Secrets.

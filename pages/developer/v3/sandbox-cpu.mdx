@@ -1,0 +1,45 @@
+---
+icon:
+  name: "terminal"
+  style: "regular"
+title: "Run Python in a CPU sandbox"
+sidebarTitle: "CPU quickstart"
+description: "Open an interactive CPU sandbox with one core and 2 GB of memory, run Python, and stop the sandbox."
+---
+
+Use a workspace with [CPU access](https://www.hedra.com/develop/sandboxes) and a
+[funded API wallet](https://www.hedra.com/develop/billing). This example uses paid compute for up to 15 minutes.
+
+## Open a shell
+
+Run these commands in an interactive terminal. Omit `--gpu` to use CPU.
+
+```bash
+npm install --global @hedra/cli@latest
+hedra-cli auth login
+hedra-cli sandbox shell --image python:3.12-slim --max-duration 15m
+```
+
+## Run code
+
+At the remote prompt, calculate the mean of three scores using Python's standard library.
+
+```bash
+python -c 'from statistics import mean; print(mean([0.8, 0.9, 1.0]))'
+```
+
+You should see `0.9`. Run more commands at the same prompt to reuse the environment.
+
+## Stop the sandbox
+
+```bash
+exit
+```
+
+Exiting the original shell stops the sandbox. If you disconnect, check for a
+running sandbox with `hedra-cli sandbox ls` and use the
+[stop command](/pages/developer/v3/sandbox-cli#list-inspect-and-stop).
+Exiting a shell you reconnected to leaves the sandbox running.
+
+Next, [score predictions from a local file](/pages/developer/v3/sandbox-evaluation)
+in a named sandbox with two cores and 4 GB of memory.

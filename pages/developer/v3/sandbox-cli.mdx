@@ -1,25 +1,21 @@
 ---
-title: "Run GPU sandboxes from hedra-cli"
-description: "Create GPU sandboxes with hedra-cli, then open shells, run commands, read output, copy files, forward ports and handle exit codes in scripts."
-sidebarTitle: "Sandboxes from the CLI"
+icon:
+  name: "terminal-2"
+  style: "regular"
+title: "CPU and GPU sandbox CLI reference"
+description: "Create CPU and GPU sandboxes with hedra-cli, open shells, run commands, copy files, and forward ports."
+sidebarTitle: "CLI reference"
 ---
 
-A sandbox is a container with GPUs that runs in Hedra's cloud and is paid per GPU-hour from your API wallet. `hedra-cli sandbox` creates and stops sandboxes and opens shells, commands, output streams, file copies and port forwards in them.
-
-| GPU | `--gpu` | Memory | Price per GPU-hour |
-| --- | --- | --- | --- |
-| NVIDIA B300 | `b300:1` to `b300:4`, within your workspace's GPU quota | 270 GB per GPU | $8.25 |
-| NVIDIA RTX PRO 6000 | `rtxpro6000:1` | 96 GB | $2.49 |
-| NVIDIA RTX 4090 | `rtx4090:1` | 24 GB | $0.89 |
-
-`hedra-cli sandbox gpus` lists the models your workspace can run, each with its memory, its price per GPU-hour after your workspace's discount, and whether one is free right now. The examples below set `GPU` to one of them, such as `b300:1`.
-
-The B300 and the RTX PRO 6000 need an image built for their architecture, such as the CUDA 13 build `pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime` in the examples below. `pytorch/pytorch:latest` currently points to an older build, whose PyTorch finds these GPUs but warns that it cannot run on them.
+Start with the [CPU quickstart](/pages/developer/v3/sandbox-cpu) or
+[GPU quickstart](/pages/developer/v3/sandbox-gpu). Omit `--gpu` for CPU.
+See [resources and pricing](/pages/developer/v3/sandbox-resources) for image
+compatibility, hardware options, and spot capacity.
 
 ## Before you start
 
 - **Install hedra-cli**, or update an existing install, with `npm install --global @hedra/cli@latest`, or see [SDKs and developer tools](/pages/developer/v3/sdks).
-- **A funded API wallet.** A sandbox's GPU time is paid from the API wallet; see [Billing](/pages/developer/v3/billing).
+- **A funded API wallet.** For pay-as-you-go CPU and GPU charges, see [Billing](/pages/developer/v3/billing).
 
 ### Sign in with a key that holds the sandbox scopes
 
@@ -31,7 +27,7 @@ The sandbox commands need these key scopes:
 | `sandboxes:write` | `create`, `update`, `stop`, `token`, `rotate-signing-key` and `port-forward` |
 | `sandboxes:exec` | `exec`, `shell` and `cp` |
 
-So `exec`, `shell` and `cp` need `sandboxes:read` and `sandboxes:exec`, `port-forward` needs `sandboxes:read` and `sandboxes:write`, and `shell --gpu`, which creates, opens and stops a sandbox, needs all three. `rotate-signing-key` also needs you to be a workspace owner or admin, or the member who pays for the workspace; a service key cannot run it.
+So `exec`, `shell` and `cp` need `sandboxes:read` and `sandboxes:exec`, `port-forward` needs `sandboxes:read` and `sandboxes:write`, and `shell --image`, which creates, opens and stops a sandbox, needs all three. `rotate-signing-key` needs only `sandboxes:write`: any workspace member's key and a service key can run it, and it revokes every member's sandbox session and endpoint tokens.
 
 Sign in with:
 
@@ -71,7 +67,7 @@ hedra-cli sandbox logs train
 | --- | --- | --- |
 | `gpus` | API | List the GPU models your workspace can run |
 | `quota` | API | Show how many more GPUs your workspace's sandboxes can hold |
-| `create --name <name> --gpu <model>:<count> --image <ref>` | API | Create a sandbox |
+| `create --name <name> --image <ref> [--gpu <model>:<count>]` | API | Create a sandbox |
 | `ls` | API | List your creating, active and stopping sandboxes; `--all true` adds ended and failed ones |
 | `get --sandbox <sandbox>` | API | One sandbox, with its instances and its charge so far |
 | `update --sandbox <sandbox> --ttl-ends-at <time>` | API | Set, move or remove a sandbox's end time |
@@ -82,14 +78,14 @@ hedra-cli sandbox logs train
 | `rotate-signing-key` | API | Revoke every session and endpoint token of the workspace's sandboxes within 30 seconds; open shells, streams and forwarded connections keep running |
 | `exec <sandbox> -- <command>…` | Stream | Run a command and relay its input, output and exit code |
 | `shell <sandbox>` | Stream | Open an interactive shell |
-| `shell --gpu <model>:<count> --image <ref>` | Stream | Create a sandbox, open a shell in it, and stop it when the shell ends |
+| `shell --image <ref> [--gpu <model>:<count>]` | Stream | Create a sandbox, open a shell in it, and stop it when the shell ends |
 | `logs <sandbox>` | Stream | Print the main process's output; `-f` keeps following it |
 | `attach <sandbox>` | Stream | The same as `logs -f` |
 | `cp <source> <destination>` | Stream | Copy files and directories in or out |
 | `port-forward <sandbox> <local>:<remote>` | Stream | Forward a local port to a port in the sandbox |
 
 
-A name is 1 to 32 lowercase letters, digits and hyphens, starting and ending with a letter or digit, and not `gpus`, `quota`, `secrets` or `signing-key`. With `--ports`, it contains no `--`. It is unique among your creating, active and stopping sandboxes, so a name reaches your live sandbox of that name, or else your newest one. A stream command resolves the name once and keeps the id, so a reconnect never reaches a later sandbox that reuses the name.
+A name is 1 to 32 lowercase letters, digits and hyphens, starting and ending with a letter or digit, and not one of the reserved route names: `builds`, `capacity-reservation`, `environment-variables`, `gpu-prices`, `gpus`, `metrics`, `quota`, `secrets`, `signing-key`, `snapshots` or `volumes`. With `--ports`, it contains no `--`. It is unique among your creating, active and stopping sandboxes, so a name reaches your live sandbox of that name, or else your newest one. A stream command resolves the name once and keeps the id, so a reconnect never reaches a later sandbox that reuses the name.
 
 Stream commands connect over HTTP/2 to a separate Hedra host, which the API names for each session, so a firewall that allows only `api.hedra.com` blocks them. They use the same proxy and certificate settings as the API commands: `HEDRA_CLI_PROXY`, `HTTPS_PROXY` or `ALL_PROXY`, with `NO_PROXY`, and `HEDRA_CLI_CA_BUNDLE`, `HEDRA_CLI_EXTRA_CA_CERTS` or `SSL_CERT_FILE`.
 
@@ -99,15 +95,22 @@ API commands follow hedra-cli's usual output: a table on a terminal and JSON whe
 
 ## The quickest start: a shell on a new sandbox
 
-Pick a model from `gpus` and set `GPU` to it:
+For CPU, run the following in a terminal.
+
+```bash
+hedra-cli sandbox shell --image python:3.12-slim --max-duration 15m
+```
+
+For GPU, choose a compatible model from `gpus` and set `GPU` to it.
+The following examples use an NVIDIA B300.
 
 ```bash
 hedra-cli sandbox gpus
 export GPU=b300:1
-hedra-cli sandbox shell --gpu "$GPU" --image pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime
+hedra-cli sandbox shell --gpu "$GPU" --image pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime --max-duration 15m
 ```
 
-`shell --gpu` creates a sandbox named `shell-` and six random characters, waits until it is ready, opens a shell in it, and stops it when you exit the shell. Billing ends at the stop request. While it waits, it prints its progress on stderr, and it warns first when no GPU of that model is free (the sandbox may then wait up to 15 minutes for one) or when your workspace's GPU quota is too small.
+`shell --image` creates a sandbox named `shell-` and six random characters, waits until it is ready, opens a shell in it, and stops it when you exit the shell. Billing ends at the stop request. While it waits, it prints progress on stderr. For GPU requests, it warns when no GPU of that model is free (the sandbox may then wait up to 15 minutes for one) or when your workspace's GPU quota is too small.
 
 - `--max-duration` gives the sandbox an [end time](#set-or-change-the-end-time) this long after it is created, from 2 minutes to 365 days, such as `90m` or `8h`; the default is `24h`.
 - The sandbox also stops on its own about 15 minutes after its last activity, so a sandbox whose CLI crashed or whose laptop went to sleep does not run for its full `--max-duration`. An open shell counts as activity from its start until it exits. A process left running in the background, such as a `tmux` server or a `nohup` or `&` job, does not.
@@ -116,27 +119,29 @@ hedra-cli sandbox shell --gpu "$GPU" --image pytorch/pytorch:2.15.0-cuda13.2-cud
 
 ## Create a sandbox
 
+For CPU, see [create a named evaluation sandbox](/pages/developer/v3/sandbox-evaluation).
+For GPU, set `GPU` as above. This example prints the device name and exits.
+
 ```bash
 hedra-cli sandbox create \
   --name train \
   --gpu "$GPU" \
   --image pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime \
-  --command '["python", "-u", "train.py"]' \
-  --env '{"EPOCHS": "3"}' \
-  --ttl-seconds 8h
+  --command '["python", "-c", "import torch; print(torch.cuda.get_device_name(0))"]' \
+  --ttl-seconds 900
 ```
 
-- `--gpu` is `<model>:<count>`, with a count from 1 to 99 GPUs per instance; the table at the top of this page lists the counts each model allows.
+- Omit `--gpu` for CPU. For GPU, `--gpu` is `<model>:<count>`, with a count from 1 to 99 GPUs per instance; check `gpu_counts` in `hedra-cli sandbox gpus --format json` for the counts your workspace's pools offer for each model (for example, a VM-class MI355X pool may offer only `[8]`).
 - `--command` replaces the image's entrypoint. Give it a JSON array of the command and its arguments, as above, or pass it once per argument; use the array when an argument starts with `-`. Without it, the image's `ENTRYPOINT` and `CMD` run. The sandbox ends when its main process exits, unless `--restart on-failure` or `--restart always` restarts it. The main process's stdin stays open, so a shell or an interpreter run as the command waits for input.
 - `--env` takes a JSON object. Answers return only the keys.
-- `--ttl-seconds` is optional: it gives the sandbox an [end time](#set-or-change-the-end-time) that long after it is created, in whole seconds or as a duration such as `90m`, `8h` or `2d`, from 2 minutes to 365 days. Without it, the sandbox runs until you stop it, its command exits, or the wallet cannot pay.
+- `--ttl-seconds` is optional: it gives the sandbox an [end time](#set-or-change-the-end-time) that long after it is created, in whole seconds from 120 (2 minutes) to 31,536,000 (365 days), such as `28800` for 8 hours. Without it, the sandbox runs until you stop it, its command exits, or the wallet cannot pay.
 - `--ports '{"port": 8888}'` serves that port to any client at the sandbox's `url`, and at its `internet_url` when it has one; see [Reach a sandbox's URL](#reach-a-sandboxs-url).
 
-For a sandbox you work in interactively, with no main process, pass `--idle true`. It stays up until you stop it, its end time arrives, or the wallet cannot pay. Add `--idle-ttl-seconds` to stop it sooner, once it has had no activity for that long. Activity is an `exec`, `shell` or `cp` session, from its start until its process exits, and a request to its `url`. A `port-forward`, an `attach`, and a process left running after its session ends are not activity.
+For a sandbox you work in interactively, with no main process, pass `--idle true`. It stays up until you stop it, its end time arrives, or the wallet cannot pay. Add `--stop-after-inactive-seconds` (120 to 31,536,000 whole seconds) to stop it sooner, once it has had no activity for that long; the stop can take about a minute to take effect. Activity is an `exec`, `shell` or `cp` session, from its start until its process exits, and a request to its `url` or `internet_url`, until the response ends. A `port-forward`, an `attach`, a process left running after its session ends, a request refused for a missing or invalid endpoint token, and a `503` before the server first serves are not activity.
 
 ```bash
 hedra-cli sandbox create --name dev --gpu "$GPU" --image pytorch/pytorch:2.15.0-cuda13.2-cudnn9-runtime \
-  --ttl-seconds 8h --idle true --idle-ttl-seconds 1800
+  --ttl-seconds 28800 --idle true --stop-after-inactive-seconds 1800
 ```
 
 The command returns once the sandbox is created. Its instances may still be starting: check with `get`.
@@ -154,7 +159,9 @@ hedra-cli sandbox stop --sandbox train
 
 ## Set or change the end time
 
-An end time is optional. A sandbox with one stops at that time, and its charge ends there; a sandbox without one runs until you stop it, its command exits, or the wallet cannot pay. Set it at create with `--ttl-seconds`, or with `--max-duration` on `shell --gpu`.
+The following limits apply to wallet-funded sandboxes. Sandboxes covered by a capacity reservation ignore `ttl_seconds`. Stop them explicitly when finished.
+
+An end time is optional. A sandbox with one stops at that time, and its charge ends there; a sandbox without one runs until you stop it, its command exits, or the wallet cannot pay. Set it at create with `--ttl-seconds`, or with `--max-duration` on `shell --image`.
 
 While a sandbox is creating or active, `update` sets its end time, moves it earlier or later, or removes it:
 
@@ -183,7 +190,7 @@ At the end time, Hedra stops the sandbox as `stop` does, and `get` shows its `en
 
 ## Pass secrets to a sandbox
 
-Workspace secrets store a value such as an access token once and pass it to a sandbox as an environment variable, without putting the value in your command line or the sandbox's settings. They are not yet enabled for self-serve workspaces. To use them, contact [sales@hedra.com](mailto:sales@hedra.com).
+Workspace secrets store a value such as an access token once and pass it to a sandbox as an environment variable, without putting the value in your command line or the sandbox's settings; see [Sandbox environment variables](/pages/developer/v3/environment-variables) for how to save and reference a Secret. Whether a sandbox can use one depends on its GPU model: `hedra-cli sandbox gpus --format json` shows `secrets_supported` for each model (and `spot.secrets_supported` for spot capacity), where `null` means support is unknown and a create that names a secret on a model where it is `false` can be refused. To use secrets on such a model, contact [sales@hedra.com](mailto:sales@hedra.com).
 
 ## Run commands
 
@@ -205,12 +212,12 @@ hedra-cli sandbox exec train -t -- htop
 
 ## Stop a sandbox when its work is done
 
-Hedra charges a sandbox's GPU time until the sandbox stops. Stop it the way its work ends:
+A wallet-funded sandbox incurs compute charges while running. Stop it the way its work ends:
 
 | How the work ends | What stops the sandbox | `end_reason` in `get` |
 | --- | --- | --- |
 | A job that is the sandbox's `--command` exits | The exit, unless `--restart` restarts it | `exited`, or `instance_failed` for an exit code other than 0 |
-| A job you run with `exec` in an `--idle true` sandbox exits | `--idle-ttl-seconds` with no activity | `idle_ttl_ended` |
+| A job you run with `exec` in an `--idle true` sandbox exits | `--stop-after-inactive-seconds` with no activity | `inactive` |
 | A program outside the sandbox finishes, such as a client of a server in it | That program runs `hedra-cli sandbox stop --sandbox <name>`, or sends `POST /v3/sandboxes/{sandbox}/stop` with an API key that holds `sandboxes:write` | `caller_stopped` |
 | None of these | The end of `--ttl-seconds` | `ttl_ended` |
 
@@ -366,7 +373,7 @@ Stream commands exit with a code for each kind of failure, so a script can tell 
 | 11 | No such sandbox |
 | 12 | Sandboxes are not enabled for this workspace |
 | 13 | The sandbox is not ready, or it stopped |
-| 14 | No GPU of that model is free. It appears in `shell --gpu`'s error line, which exits 255 |
+| 14 | No GPU of that model is free. It appears in `shell --image`'s error line, which exits 255 |
 | 15 | The wallet cannot pay |
 | 16 | A limit was reached |
 | 17 | Hedra or the network is unavailable; retry |
@@ -391,7 +398,7 @@ How each stream command uses the table:
 | Command | Exit codes |
 | --- | --- |
 | `exec`, `shell`, `cp` | The command's own code; for `cp`, 0 for a complete copy, or the code of a failed `tar` in the sandbox on a copy in. Every failure of hedra-cli's own is 255, since the command can exit with any of 0 to 255; the `hedra-cli: <class> (<code>):` line says which failure it was. The exceptions are 3 for a usage error, 130 for Ctrl-C (under `-t` and in `shell`, only before the terminal is in raw mode; after that, Ctrl-C goes to the remote command), 141, 129 and 143. |
-| `shell --gpu` | As `shell`. It also exits 255 whenever the sandbox it created may still be running, for instance when the stop could not be confirmed or a second Ctrl-C abandoned the create, and prints the sandbox's name and the command that stops it. |
+| `shell --image` | As `shell`. It also exits 255 whenever the sandbox it created may still be running, for instance when the stop could not be confirmed or a second Ctrl-C abandoned the create, and prints the sandbox's name and the command that stops it. |
 | `logs` | 0 once the output is printed, including when there is none yet. 130 on Ctrl-C. Otherwise the code for the failure: 1, 2, 3, 10, 11, 12, 13, 16, 17, 18 or 19, or 129, 141, 143 or 255. |
 | `logs -f`, `attach` | As `logs`, except that Ctrl-C, which is how a follow ends, exits 0, and a dropped connection reconnects instead of exiting. A sandbox still starting after 15 minutes exits 13. One that failed to start, for any reason such as no free GPU or an image that could not be pulled, prints why, with the next step when there is one, and exits 0, after any stored output; check `get` for the outcome. |
 | `port-forward` | Ctrl-C, which is how a forward ends, exits 0, unless the forward had already stopped with an error. 3 for a usage error. 19 for a bad port or a local port it cannot listen on. Before the forward starts, the code for the failure, such as 2, 11, 13, 17 or 19, including 13 for a sandbox that stops or is still starting after 15 minutes while the forward waits. While it runs, it stops only when a connection fails in a way hedra-cli treats as final: 13 (the sandbox is not ready or has stopped, including one stopped because your API wallet could not pay for it), 10 (the key lost its scope), 2 (the key was revoked), or 19 (a 403 naming no scope, or a connection that can never work; see [Forward a port](#forward-a-port)). 129 and 143 for signals. |
