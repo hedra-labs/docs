@@ -24,32 +24,50 @@
       "anchors": [
         {
           "anchor": "Support",
-          "icon": "headset",
+          "icon": {
+            "name": "headset",
+            "style": "regular"
+          },
           "href": "https://www.hedra.com/support"
         },
         {
           "anchor": "Community",
-          "icon": "discord",
+          "icon": {
+            "name": "brand-discord",
+            "style": "regular"
+          },
           "href": "https://discord.com/invite/KXeUUa6cXD"
         },
         {
           "anchor": "Sandboxes in Console",
-          "icon": "cpu",
+          "icon": {
+            "name": "cpu",
+            "style": "regular"
+          },
           "href": "https://www.hedra.com/develop/sandboxes"
         },
         {
           "anchor": "Model APIs in Console",
-          "icon": "layout-grid",
+          "icon": {
+            "name": "layout-grid",
+            "style": "regular"
+          },
           "href": "https://www.hedra.com/develop/models"
         },
         {
           "anchor": "Console",
-          "icon": "layout-dashboard",
+          "icon": {
+            "name": "layout-dashboard",
+            "style": "regular"
+          },
           "href": "https://www.hedra.com/develop"
         },
         {
           "anchor": "MCP server",
-          "icon": "plug",
+          "icon": {
+            "name": "plug",
+            "style": "regular"
+          },
           "href": "/pages/developer/v3/mcp"
         }
       ]
