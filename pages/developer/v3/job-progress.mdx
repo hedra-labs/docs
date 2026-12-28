@@ -40,8 +40,9 @@ curl https://api.hedra.com/v3/jobs/$JOB_ID/status -H "Authorization: Key $HEDRA_
 }
 ```
 
-The estimate can change while the job runs, so read it from every poll rather
-than keeping the value from the submit response:
+If the submit response has no estimate, check again when you poll. Once
+Hedra records an initial estimate, the timestamp stays fixed even if the job
+runs past it.
 
 ```python
 import time
@@ -56,7 +57,6 @@ def parse_instant(value: str) -> datetime:
 
 def wait_with_progress(job_id: str, key: str) -> dict:
     headers = {"Authorization": f"Key {key}"}
-    first_estimate = None
     while True:
         response = httpx.get(
             f"https://api.hedra.com/v3/jobs/{job_id}/status", headers=headers
@@ -71,8 +71,7 @@ def wait_with_progress(job_id: str, key: str) -> dict:
             print("Working…")
         else:
             finish = parse_instant(eta)
-            first_estimate = first_estimate or finish
-            if now > first_estimate:
+            if now > finish:
                 print("Taking longer than expected…")
             else:
                 remaining = max(0, round((finish - now).total_seconds()))
@@ -91,12 +90,12 @@ def wait_with_progress(job_id: str, key: str) -> dict:
 
 ## Treat it as a rough guide
 
-- The estimate is a guide rather than a deadline. A job can finish well before
-  it, so show an approximate time, such as "about 3 minutes", instead of a
-  countdown to the second.
-- A job can run longer than its first estimate. Once the current time passes
-  the first estimate you showed, tell your users that the job is taking longer
-  than expected.
-- Hedra computes `progress` from the time since submission and the job's
-  completion estimate. It is only as accurate as the estimate, and it stays
-  below 1 until the job completes.
+- `IN_QUEUE` jobs report `progress` of 0.
+- For an `IN_PROGRESS` job with an estimate, Hedra uses the time since
+  processing started and the estimated work remaining. If the start time is
+  unknown, Hedra uses the submission time. Progress stays below 1 until the
+  job completes.
+- Show an approximate time such as "about 3 minutes". If the estimate is
+  in the past, show "Taking longer than expected" and keep polling.
+- A `FAILED` job can report any value from 0 to 1. Use `status` to determine
+  whether the job succeeded.
