@@ -3,7 +3,7 @@
   "info": {
     "title": "Hedra API v3",
     "description": "Hedra API v3 provides managed multimodal inference with a shared prepaid API wallet. Use the [vision and reasoning quickstart](https://www.hedra.com/docs/pages/developer/v3/quickstart) for supported image-understanding and language models through POST /v3/chat/completions. The language API also exposes POST /v3/responses and POST /v3/anthropic/v1/messages compatibility routes.\n\nImage, video, and audio generation use asynchronous jobs: submit to POST /v3/models/{model}, then follow status and retrieve outputs. See the [model-job quickstart](https://www.hedra.com/docs/pages/developer/v3/model-jobs). Each model defines its supported inputs and outputs; inspect GET /v3/models/{model} before integrating.\n\nCreate an [API key](https://www.hedra.com/develop/api-keys) and fund the [API wallet](https://www.hedra.com/develop/billing). Fund the API wallet separately from any existing subscription. Direct requests accept Key or Bearer authentication; language-model requests require chat:write. See [authentication](https://www.hedra.com/docs/pages/developer/v3/authentication).\n\nFor asynchronous jobs, estimate cost with POST /v3/models/{model}/estimate and use polling, server-sent events, or signed webhooks to follow completion. For chat requests, read the completion response or stream it; do not apply the model-job polling loop.\n\nFor World Model Runtime, model adaptation, and custom deployment access, see [Platform and availability](https://www.hedra.com/docs/pages/developer/v3/platform).",
-    "version": "3.29.2"
+    "version": "3.29.3"
   },
   "servers": [
     {
@@ -480,7 +480,7 @@
           "Jobs"
         ],
         "summary": "Delete Job",
-        "description": "Delete a finished job's outputs, prompt and logs.\n\nAfterwards `GET /v3/jobs/{job_id}` reports each output `EXPIRED`, with no\nprompt and no logs, and `GET /v3/jobs` still lists the job with its model,\nstatus, `created_at` and cost. Another job whose output this job read by\n`asset_id` is unchanged. Deleting a job again returns 204. Any member of\nthe job's workspace can delete it, whoever submitted it; another\nmember's job outside your credential's workspace returns 404.\n\nReturns 409 `ALREADY_IN_PROGRESS` while the job, or another job that names\nthis job's output by `asset_id`, is `IN_QUEUE` or `IN_PROGRESS`; 400\n`INVALID_ARGUMENT` for a voice clone job; and 503 `UNAVAILABLE` when Hedra\ncould not finish deleting the job. Retry the request to finish it.",
+        "description": "Delete a finished job's outputs, prompt and logs.\n\nAfterwards `GET /v3/jobs/{job_id}` reports each output `EXPIRED`, with no\nprompt and no logs, and `GET /v3/jobs` still lists the job with its model,\nstatus, `created_at` and cost. An accepted delete also cancels any\nundelivered webhook for the job (and its redeliver option), even if a later\npurge step returns 503. Another job whose output this job read by\n`asset_id` is unchanged. Deleting a job again returns 204. Any member of\nthe job's workspace can delete it, whoever submitted it; another\nmember's job outside your credential's workspace returns 404.\n\nReturns 409 `ALREADY_IN_PROGRESS` while the job, or another job that reads\nthis job's output or one of its uploaded inputs by `asset_id`, is\n`IN_QUEUE` or `IN_PROGRESS`; 400 `INVALID_ARGUMENT` for a voice clone job;\nand 503 `UNAVAILABLE` when Hedra could not finish deleting the job. Retry\nthe request to finish it.",
         "operationId": "jobs_delete",
         "parameters": [
           {
@@ -663,7 +663,7 @@
             }
           },
           "409": {
-            "description": "The job, or another job that names its output by `asset_id`, is `IN_QUEUE` or `IN_PROGRESS`. Retry once it has finished.",
+            "description": "The job, or another job that reads its output or one of its uploaded inputs by `asset_id`, is `IN_QUEUE` or `IN_PROGRESS`. Retry once it has finished.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5434,6 +5434,16 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl -X POST \"https://api.hedra.com/v3/models/elevenlabs-v4\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"input\": {\n    \"text\": \"text\",\n    \"voice_id\": \"voice_id\"\n  }\n}'\n"
+          },
+          {
+            "lang": "python",
+            "label": "hedra-python",
+            "source": "from hedra import Hedra, InputElevenlabsV4\n\nclient = Hedra(api_key=\"YOUR_API_KEY\")\n\nclient.jobs.submit_elevenlabs_v4(\n    input=InputElevenlabsV4(\n        text=\"text\",\n        voice_id=\"voice_id\",\n    ),\n)\n"
+          },
+          {
+            "lang": "typescript",
+            "label": "hedra-node",
+            "source": "import { HedraClient } from \"@hedra/sdk\";\n\nconst client = new HedraClient({ apiKey: \"YOUR_API_KEY\" });\n\nawait client.jobs.submitElevenlabsV4({\n    input: {\n        text: \"text\",\n        voice_id: \"voice_id\"\n    }\n});\n"
           }
         ]
       }
@@ -5697,7 +5707,7 @@
             }
           },
           "429": {
-            "description": "Rate limit exceeded.",
+            "description": "Rate limit exceeded. Voice cloning also has per-owner limits across workspaces. Free owners can have 10 active clones and 20 total. Paid owners can have 100 active and 200 total. Active includes in-progress clones. Totals include deleted clones still stored by the provider. These limits are separate from Studio and MCP. A full quota returns `X-Should-Retry: false`. Contact support to free slots. Concurrent clone submissions can return `X-Should-Retry: true` with `Retry-After`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14210,6 +14220,16 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl -X POST \"https://api.hedra.com/v3/models/happy-wan\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"input\": {\n    \"aspect_ratio\": \"1:1\",\n    \"duration_ms\": 2000,\n    \"prompt\": \"prompt\",\n    \"resolution\": \"480p\"\n  }\n}'\n"
+          },
+          {
+            "lang": "python",
+            "label": "hedra-python",
+            "source": "from hedra import Hedra, InputHappyWan\n\nclient = Hedra(api_key=\"YOUR_API_KEY\")\n\nclient.jobs.submit_happy_wan(\n    input=InputHappyWan(\n        aspect_ratio=\"1:1\",\n        duration_ms=2000,\n        prompt=\"prompt\",\n        resolution=\"480p\",\n    ),\n)\n"
+          },
+          {
+            "lang": "typescript",
+            "label": "hedra-node",
+            "source": "import { HedraClient } from \"@hedra/sdk\";\n\nconst client = new HedraClient({ apiKey: \"YOUR_API_KEY\" });\n\nawait client.jobs.submitHappyWan({\n    input: {\n        aspect_ratio: \"1:1\",\n        duration_ms: 2000,\n        prompt: \"prompt\",\n        resolution: \"480p\"\n    }\n});\n"
           }
         ]
       }
@@ -14582,6 +14602,16 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl -X POST \"https://api.hedra.com/v3/models/happy-wan-prime\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"input\": {\n    \"aspect_ratio\": \"1:1\",\n    \"duration_ms\": 2000,\n    \"prompt\": \"prompt\",\n    \"resolution\": \"480p\"\n  }\n}'\n"
+          },
+          {
+            "lang": "python",
+            "label": "hedra-python",
+            "source": "from hedra import Hedra, InputHappyWanPrime\n\nclient = Hedra(api_key=\"YOUR_API_KEY\")\n\nclient.jobs.submit_happy_wan_prime(\n    input=InputHappyWanPrime(\n        aspect_ratio=\"1:1\",\n        duration_ms=2000,\n        prompt=\"prompt\",\n        resolution=\"480p\",\n    ),\n)\n"
+          },
+          {
+            "lang": "typescript",
+            "label": "hedra-node",
+            "source": "import { HedraClient } from \"@hedra/sdk\";\n\nconst client = new HedraClient({ apiKey: \"YOUR_API_KEY\" });\n\nawait client.jobs.submitHappyWanPrime({\n    input: {\n        aspect_ratio: \"1:1\",\n        duration_ms: 2000,\n        prompt: \"prompt\",\n        resolution: \"480p\"\n    }\n});\n"
           }
         ]
       }
@@ -21066,6 +21096,16 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl -X POST \"https://api.hedra.com/v3/models/kling-v45-preview\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"input\": {\n    \"aspect_ratio\": \"16:9\",\n    \"duration_ms\": 3000,\n    \"prompt\": \"prompt\",\n    \"resolution\": \"480p\"\n  }\n}'\n"
+          },
+          {
+            "lang": "python",
+            "label": "hedra-python",
+            "source": "from hedra import Hedra, InputKlingV45Preview\n\nclient = Hedra(api_key=\"YOUR_API_KEY\")\n\nclient.jobs.submit_kling_v45preview(\n    input=InputKlingV45Preview(\n        aspect_ratio=\"16:9\",\n        duration_ms=3000,\n        prompt=\"prompt\",\n        resolution=\"480p\",\n    ),\n)\n"
+          },
+          {
+            "lang": "typescript",
+            "label": "hedra-node",
+            "source": "import { HedraClient } from \"@hedra/sdk\";\n\nconst client = new HedraClient({ apiKey: \"YOUR_API_KEY\" });\n\nawait client.jobs.submitKlingV45Preview({\n    input: {\n        aspect_ratio: \"16:9\",\n        duration_ms: 3000,\n        prompt: \"prompt\",\n        resolution: \"480p\"\n    }\n});\n"
           }
         ]
       }
@@ -27550,6 +27590,16 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl -X POST \"https://api.hedra.com/v3/models/muse-video-2\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"input\": {\n    \"aspect_ratio\": \"16:9\",\n    \"duration_ms\": 4000,\n    \"prompt\": \"prompt\"\n  }\n}'\n"
+          },
+          {
+            "lang": "python",
+            "label": "hedra-python",
+            "source": "from hedra import Hedra, InputMuseVideo2\n\nclient = Hedra(api_key=\"YOUR_API_KEY\")\n\nclient.jobs.submit_muse_video2(\n    input=InputMuseVideo2(\n        aspect_ratio=\"16:9\",\n        duration_ms=4000,\n        prompt=\"prompt\",\n    ),\n)\n"
+          },
+          {
+            "lang": "typescript",
+            "label": "hedra-node",
+            "source": "import { HedraClient } from \"@hedra/sdk\";\n\nconst client = new HedraClient({ apiKey: \"YOUR_API_KEY\" });\n\nawait client.jobs.submitMuseVideo2({\n    input: {\n        aspect_ratio: \"16:9\",\n        duration_ms: 4000,\n        prompt: \"prompt\"\n    }\n});\n"
           }
         ]
       }
@@ -29068,6 +29118,16 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl -X POST \"https://api.hedra.com/v3/models/nano-banana-3\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"input\": {\n    \"aspect_ratio\": \"adaptive\",\n    \"prompt\": \"prompt\",\n    \"resolution\": \"1K\"\n  }\n}'\n"
+          },
+          {
+            "lang": "python",
+            "label": "hedra-python",
+            "source": "from hedra import Hedra, InputNanoBanana3\n\nclient = Hedra(api_key=\"YOUR_API_KEY\")\n\nclient.jobs.submit_nano_banana3(\n    input=InputNanoBanana3(\n        aspect_ratio=\"adaptive\",\n        prompt=\"prompt\",\n        resolution=\"1K\",\n    ),\n)\n"
+          },
+          {
+            "lang": "typescript",
+            "label": "hedra-node",
+            "source": "import { HedraClient } from \"@hedra/sdk\";\n\nconst client = new HedraClient({ apiKey: \"YOUR_API_KEY\" });\n\nawait client.jobs.submitNanoBanana3({\n    input: {\n        aspect_ratio: \"adaptive\",\n        prompt: \"prompt\",\n        resolution: \"1K\"\n    }\n});\n"
           }
         ]
       }
@@ -38226,6 +38286,16 @@
             "lang": "bash",
             "label": "cURL",
             "source": "curl -X POST \"https://api.hedra.com/v3/models/veed-fabric-20\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"input\": {\n    \"audio\": {\n      \"source\": \"url\",\n      \"url\": \"https://example.com\"\n    },\n    \"resolution\": \"720p\",\n    \"start_image\": {\n      \"source\": \"url\",\n      \"url\": \"https://example.com\"\n    }\n  }\n}'\n"
+          },
+          {
+            "lang": "python",
+            "label": "hedra-python",
+            "source": "from hedra import Hedra, InputVeedFabric20\n\nclient = Hedra(api_key=\"YOUR_API_KEY\")\n\nclient.jobs.submit_veed_fabric20(\n    input=InputVeedFabric20(\n        audio={\n            \"source\": \"url\",\n            \"url\": \"https://example.com\",\n        },\n        resolution=\"720p\",\n        start_image={\n            \"source\": \"url\",\n            \"url\": \"https://example.com\",\n        },\n    ),\n)\n"
+          },
+          {
+            "lang": "typescript",
+            "label": "hedra-node",
+            "source": "import { HedraClient } from \"@hedra/sdk\";\n\nconst client = new HedraClient({ apiKey: \"YOUR_API_KEY\" });\n\nawait client.jobs.submitVeedFabric20({\n    input: {\n        audio: {\n            source: \"url\",\n            url: \"https://example.com\"\n        },\n        resolution: \"720p\",\n        start_image: {\n            source: \"url\",\n            url: \"https://example.com\"\n        }\n    }\n});\n"
           }
         ]
       }
@@ -45938,6 +46008,7 @@
           "Access"
         ],
         "summary": "List Keys",
+        "description": "List visible API keys for a workspace (metadata only).\n\nWorkspace-bound API keys are restricted to their own workspace and receive\n403 if a different `workspace_id` is requested.",
         "operationId": "keys_list",
         "parameters": [
           {
@@ -45953,10 +46024,10 @@
                   "type": "null"
                 }
               ],
-              "description": "List keys of this workspace; omitted means the authenticating key's workspace.",
+              "description": "List keys of this workspace; omitted means the authenticating credential's workspace. Workspace-bound API keys may only list keys in their own workspace (other workspace IDs return 403).",
               "title": "Workspace Id"
             },
-            "description": "List keys of this workspace; omitted means the authenticating key's workspace."
+            "description": "List keys of this workspace; omitted means the authenticating credential's workspace. Workspace-bound API keys may only list keys in their own workspace (other workspace IDs return 403)."
           }
         ],
         "responses": {
@@ -46350,7 +46421,7 @@
           "Access"
         ],
         "summary": "Revoke Key",
-        "description": "Revoke a key, so it no longer authenticates.\n\nRevoking a key also disables the webhook endpoint and the log drains the\nkey last changed: each reads `enabled: false` until you enable it again.\nRe-enable a log drain with a PATCH that sends your own `url`, `headers` and\n`secret` with `enabled: true`: the revoked key may have set all three, and\nreads never return the header values or the secret. Re-enable the\nwebhook endpoint with a PUT whose `url` you choose, because the stored\n`url` may be the one the revoked key set.",
+        "description": "Revoke a key, so it no longer authenticates.\n\nRevoking a key also disables the webhook endpoint and the log drains the\nkey last changed: each reads `enabled: false` until you enable it again.\nRe-enable a log drain with a PATCH that sends your own `url`, `headers` and\n`secret` with `enabled: true`: the revoked key may have set all three, and\nreads never return the header values or the secret. Re-enable the\nwebhook endpoint with a PUT whose `url` you choose, because the stored\n`url` may be the one the revoked key set.\n\nWorkspace-bound API keys may only revoke keys bound to their own workspace;\nattempting to revoke a key in another workspace or an unbound personal key\nreturns 404.",
         "operationId": "keys_revoke",
         "parameters": [
           {
@@ -52878,7 +52949,7 @@
               "minLength": 1,
               "maxLength": 255
             },
-            "description": "Caller-chosen key that makes retrying this create safe. A repeat create with the same key and body answers the same sandbox instead of creating and charging a second one. Keys are scoped to the calling user and workspace. A create refused with `402`, `429` or `503` releases its key, so a retry under it is a new create. Reusing a key with a different body is a `409` `ALREADY_EXISTS`, and retrying while the original is still being created is a `409` `ALREADY_IN_PROGRESS` carrying `Retry-After`."
+            "description": "Caller-chosen key that makes retrying this create safe. A repeat create with the same key and body answers the same sandbox instead of creating and charging a second one. Keys are scoped to the calling user and workspace. A create refused with `402`, `429` or `503` `UNAVAILABLE` releases its key, so a retry under it is a new create. A `503` `SANDBOX_START_UNKNOWN` keeps its key while the row is `creating`: retrying under the same key answers `409` `ALREADY_IN_PROGRESS` while `creating`, returns the sandbox immediately if it is already activated (or ended), or returns a stored non-retryable failure; if the sweep finds no instances after the deadline, it refunds and stores `FAILED`/`UNAVAILABLE`, which releases the key so a subsequent POST with that same key starts a new paid attempt. Reusing a key with a different body is a `409` `ALREADY_EXISTS`, and retrying while the original is still being created is a `409` `ALREADY_IN_PROGRESS` carrying `Retry-After`."
           }
         ],
         "requestBody": {
@@ -53083,9 +53154,23 @@
             }
           },
           "503": {
-            "description": "Hedra could not start the sandbox now, could not tell whether it started, or could not tell whether your workspace's quota has room. Retry with the same `Idempotency-Key`. `param` is `gpu` when Hedra cannot place the sandbox on any cluster that hosts the requested GPU; a create naming another GPU, under a new `Idempotency-Key`, may succeed.",
+            "description": "`UNAVAILABLE`: Hedra could not start the sandbox on this attempt, or could not tell whether your workspace's quota has room (if an earlier attempt returned `SANDBOX_START_UNKNOWN` or lost its response, keep retrying with that original `Idempotency-Key` until you receive a sandbox or a final failure). `SANDBOX_START_UNKNOWN`: Hedra could not confirm whether the sandbox started (or could not read back an active/ended replay). If you sent an `Idempotency-Key`, retry with that same key. Without a key, inspect `GET /v3/sandboxes?name=<name>&members=false&all=true` and check creation time and status before resubmitting \u2014 a short-lived sandbox can start, incur a charge, and exit before you check, and resubmitting without a key can run the job again. `param` is `gpu` when Hedra cannot place the sandbox on any cluster that hosts the requested GPU; a create naming another GPU, under a new `Idempotency-Key`, may succeed.",
             "content": {
               "application/json": {
+                "examples": {
+                  "start_unknown": {
+                    "summary": "Hedra could not confirm whether the sandbox started",
+                    "value": {
+                      "error": {
+                        "code": "SANDBOX_START_UNKNOWN",
+                        "message": "Hedra could not confirm whether the sandbox started. Retry with the same Idempotency-Key if one was supplied; otherwise check GET /v3/sandboxes?name=<name>&members=false&all=true (including creation time and status) before resubmitting, since resubmitting without a key can start a second paid run.",
+                        "type": "server_error",
+                        "retryable": true,
+                        "retry_after": 5
+                      }
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
@@ -53606,7 +53691,7 @@
           "Sandboxes"
         ],
         "summary": "Update a sandbox",
-        "description": "Move a `creating` or `active` `lease` sandbox's end time, earlier or later, to\nany time after now and at most 365 days ahead, or remove it with `null`.\nA `capacity_reservation` sandbox answers HTTP 400 `FAILED_PRECONDITION`\nfor either operation; stop it with `POST /v3/sandboxes/{sandbox}/stop`.\nThe sandbox stops within about twenty minutes after `ttl_ends_at`. A\nsandbox that can be paused stops about 2 minutes after its end instead,\nand the time past the end is never charged. For such a sandbox, this\nanswers HTTP 400 `FAILED_PRECONDITION` while it is paused or a pause or a\nresume is in progress, and once its `ttl_ends_at` has passed. A resume\nsets its `ttl_ends_at` to the resume plus the ttl last set (`ttl_seconds`\nfrom the create, or the time from a `PATCH` of `ttl_ends_at` to the end it\nset). `null` clears the end time until a later\n`PATCH` sets one. Endpoint\ntokens keep working: each lasts 30 days whatever the end time. Any\nsandbox in your workspace, whoever created it.",
+        "description": "Move a `creating` or `active` `lease` sandbox's end time earlier or later, or remove it with `null`.\nA new end time must be later than now and at most 365 days ahead.\nA sandbox that can be paused accepts any time after now (earlier or later).\nFor a sandbox that cannot be paused, it can equal the current paid lease\nend, and an earlier time inside that lease returns HTTP 400\n`INVALID_ARGUMENT` with the minimum timestamp.\nA `capacity_reservation` sandbox answers HTTP 400 `FAILED_PRECONDITION`\nfor either operation; stop it with `POST /v3/sandboxes/{sandbox}/stop`.\nThe sandbox stops within about twenty minutes after `ttl_ends_at`. A\nsandbox that can be paused stops about 2 minutes after its end instead,\nand the time past the end is never charged. For such a sandbox, this\nanswers HTTP 400 `FAILED_PRECONDITION` while it is paused or a pause or a\nresume is in progress, and once its `ttl_ends_at` has passed. A resume\nsets its `ttl_ends_at` to the resume plus the ttl last set (`ttl_seconds`\nfrom the create, or the time from a `PATCH` of `ttl_ends_at` to the end it\nset). `null` clears the end time until a later\n`PATCH` sets one. Endpoint\ntokens keep working: each lasts 30 days whatever the end time. Any\nsandbox in your workspace, whoever created it.",
         "operationId": "sandboxes_update",
         "parameters": [
           {
@@ -53643,7 +53728,7 @@
             }
           },
           "400": {
-            "description": "Invalid or failed-validation request. `FAILED_PRECONDITION`: the sandbox is not `creating` or `active`, or its `billing_mode` is `capacity_reservation`; stop it with `POST /v3/sandboxes/{sandbox}/stop`. `INVALID_ARGUMENT` on `ttl_ends_at`: not later than now, more than 365 days from now, or without its UTC offset. For a sandbox that can be paused, `FAILED_PRECONDITION` also while it is paused or a pause or a resume is in progress, and once its `ttl_ends_at` has passed and it is stopping.",
+            "description": "Invalid or failed-validation request. `FAILED_PRECONDITION`: the sandbox is not `creating` or `active`, or its `billing_mode` is `capacity_reservation`; stop it with `POST /v3/sandboxes/{sandbox}/stop`. `INVALID_ARGUMENT` on `ttl_ends_at`: must include its UTC offset, be later than now, and be at most 365 days ahead; a sandbox that can be paused accepts any time after now, whereas a sandbox that cannot be paused also requires a time at or after the current paid lease end (otherwise the error gives the minimum timestamp). For a sandbox that can be paused, `FAILED_PRECONDITION` also while it is paused or a pause or a resume is in progress, and once its `ttl_ends_at` has passed and it is stopping.",
             "content": {
               "application/json": {
                 "schema": {
@@ -55885,13 +55970,6 @@
             "BearerToken": []
           }
         ],
-        "x-codeSamples": [
-          {
-            "lang": "bash",
-            "label": "cURL",
-            "source": "curl -X POST \"https://api.hedra.com/v3/chat/completions\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"model\": \"glm-5.3\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ]\n}'\n"
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -55992,7 +56070,14 @@
               }
             }
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl -X POST \"https://api.hedra.com/v3/chat/completions\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"model\": \"glm-5.3\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ]\n}'\n"
+          }
+        ]
       }
     },
     "/responses": {
@@ -56237,13 +56322,6 @@
             "BearerToken": []
           }
         ],
-        "x-codeSamples": [
-          {
-            "lang": "bash",
-            "label": "cURL",
-            "source": "curl -X POST \"https://api.hedra.com/v3/responses\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"model\": \"glm-5.3\",\n  \"input\": \"Hello\"\n}'\n"
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -56284,7 +56362,14 @@
               }
             }
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl -X POST \"https://api.hedra.com/v3/responses\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"model\": \"glm-5.3\",\n  \"input\": \"Hello\"\n}'\n"
+          }
+        ]
       }
     },
     "/anthropic/v1/messages": {
@@ -56614,13 +56699,6 @@
             "BearerToken": []
           }
         ],
-        "x-codeSamples": [
-          {
-            "lang": "bash",
-            "label": "cURL",
-            "source": "curl -X POST \"https://api.hedra.com/v3/anthropic/v1/messages\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"model\": \"glm-5.3\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ],\n  \"max_tokens\": 256\n}'\n"
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -56688,7 +56766,14 @@
               }
             }
           }
-        }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "bash",
+            "label": "cURL",
+            "source": "curl -X POST \"https://api.hedra.com/v3/anthropic/v1/messages\" \\\n  -H \"Authorization: Bearer $HEDRA_API_KEY\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"model\": \"glm-5.3\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Hello\"\n    }\n  ],\n  \"max_tokens\": 256\n}'\n"
+          }
+        ]
       }
     }
   },
@@ -57231,6 +57316,7 @@
           "DEADLINE_EXCEEDED",
           "RESOURCE_EXHAUSTED",
           "UNAVAILABLE",
+          "SANDBOX_START_UNKNOWN",
           "INTERNAL"
         ],
         "title": "ErrorCode",
@@ -58245,7 +58331,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why the most recent batch delivery failed, in the same error envelope `GET /jobs/{job_id}` returns for a failed job: a stable `code` from the shared error vocabulary, a fixed operator-facing `message`, and `retryable`. Null while no batch has failed, and cleared on the next success. Destination URLs, headers, credentials, response bodies, and internal exception text are never included. `retryable` describes the condition, not what Hedra did: every failed batch is requeued until the drain auto-disables, so it answers whether fixing the destination and re-enabling is likely to help. Drains that last failed before this field became structured report `UNKNOWN`."
+            "description": "Why the most recent batch delivery failed, in the same error envelope `GET /jobs/{job_id}` returns for a failed job: a stable `code` from the shared error vocabulary, a fixed operator-facing `message`, and `retryable`. Null while no batch has failed, and cleared on the next success. Destination URLs, headers, credentials, response bodies, and internal exception text are never included. `retryable` describes the condition, not what Hedra did: destination failures are requeued until the drain auto-disables after five consecutive failures, while Hedra-side `INTERNAL` preparation failures do not count toward the five failures and retry until the rows expire, so `retryable` answers whether fixing the destination and re-enabling is likely to help. `FAILED_PRECONDITION` covers disallowed or malformed URLs. Drains that last failed before this field became structured report `UNKNOWN`."
           },
           "disabled_reason": {
             "anyOf": [
@@ -58501,7 +58587,7 @@
               }
             ],
             "title": "Url",
-            "description": "New destination; omitted means unchanged."
+            "description": "New destination. If the scheme, host or effective port changes and custom headers are stored, supply headers again or clear them with {}."
           },
           "format": {
             "anyOf": [
@@ -58544,7 +58630,7 @@
               }
             ],
             "title": "Headers",
-            "description": "Replaces the full header set; `{}` clears it. Omitted means unchanged.",
+            "description": "Replaces all custom headers. Send `{}` to clear them. Required when the destination origin changes and headers are stored. Otherwise omission keeps the existing headers.",
             "writeOnly": true
           },
           "enabled": {
@@ -61334,7 +61420,7 @@
               }
             ],
             "title": "Ttl Ends At",
-            "description": "When a `lease` sandbox stops: a time with its UTC offset, later than now and at most 365 days from now. `null` removes the end time, so the sandbox runs until you stop it or its wallet cannot pay. A `capacity_reservation` sandbox answers HTTP 400 `FAILED_PRECONDITION` for `ttl_ends_at`; stop it with `POST /v3/sandboxes/{sandbox}/stop`. For a sandbox that can be paused, `ttl_ends_at` is the end of its current run: null while it is paused, and set by a resume to the resume plus the ttl last set: `ttl_seconds` from the create, or the time from a `PATCH` of `ttl_ends_at` to the end it set, moving a few seconds later once the platform records the resume. After a resume by a request to the sandbox's `url` or a session, the new end shows within about a minute. Lists show `ttl_ends_at` null for such a sandbox; read the sandbox to see its end. It stops after `ttl_ends_at`, normally within about 2 minutes, and the time past the end is never charged. A `PATCH` of `ttl_ends_at` answers HTTP 400 `FAILED_PRECONDITION` while the sandbox is paused, while a pause or a resume is in progress, and once `ttl_ends_at` has passed; after a resume it applies to the new run, and `null` clears the end time until a later `PATCH` sets one. A pause asked before `ttl_ends_at` that the platform has not taken by then lets the sandbox run past its end, uncharged, for at most 70 minutes."
+            "description": "When a `lease` sandbox stops: a time with its UTC offset, later than now and at most 365 days from now. A sandbox that can be paused accepts any time after now (earlier or later). For a sandbox that cannot be paused, the time must be at or after the current paid lease end; a time inside that lease returns HTTP 400 `INVALID_ARGUMENT` with the minimum timestamp. `null` removes the end time, so the sandbox runs until you stop it or its wallet cannot pay. A `capacity_reservation` sandbox answers HTTP 400 `FAILED_PRECONDITION` for `ttl_ends_at`; stop it with `POST /v3/sandboxes/{sandbox}/stop`. For a sandbox that can be paused, `ttl_ends_at` is the end of its current run: null while it is paused, and set by a resume to the resume plus the ttl last set: `ttl_seconds` from the create, or the time from a `PATCH` of `ttl_ends_at` to the end it set, moving a few seconds later once the platform records the resume. After a resume by a request to the sandbox's `url` or a session, the new end shows within about a minute. Lists show `ttl_ends_at` null for such a sandbox; read the sandbox to see its end. It stops after `ttl_ends_at`, normally within about 2 minutes, and the time past the end is never charged. A `PATCH` of `ttl_ends_at` answers HTTP 400 `FAILED_PRECONDITION` while the sandbox is paused, while a pause or a resume is in progress, and once `ttl_ends_at` has passed; after a resume it applies to the new run, and `null` clears the end time until a later `PATCH` sets one. A pause asked before `ttl_ends_at` that the platform has not taken by then lets the sandbox run past its end, uncharged, for at most 70 minutes."
           }
         },
         "additionalProperties": false,
@@ -83485,7 +83571,7 @@
     },
     {
       "name": "Log drains",
-      "description": "Stream signed job lifecycle logs to HTTPS destinations.\n\n**Why the last batch failed.** `last_error` is the same error envelope a failed job returns from `GET /jobs/{job_id}`, not a free-text diagnostic. It is null until a batch fails and is cleared again on the next success. Its `code` comes from the one error vocabulary this API uses, narrowed for drain delivery to this set:\n\n| `code` | Means |\n| --- | --- |\n| `DEADLINE_EXCEEDED` | Your destination did not respond before the delivery timeout. |\n| `UNAVAILABLE` | Your destination could not be reached (DNS, TLS, or connection failure) or answered `5xx` \u2014 or redirected, which is never followed. |\n| `RESOURCE_EXHAUSTED` | Your destination answered `429`. |\n| `UNAUTHORIZED` | Your destination answered `401`. |\n| `PERMISSION_DENIED` | Your destination answered `403`. |\n| `NOT_FOUND` | Your destination answered `404`. |\n| `INVALID_ARGUMENT` | Your destination answered some other `4xx`. |\n| `FAILED_PRECONDITION` | The URL is not a permitted log drain target \u2014 it resolves to a blocked address range. Fix the URL; retrying will not help. |\n| `INTERNAL` | Hedra could not prepare the batch. |\n| `UNKNOWN` | No classification is available, including for drains that last failed before this field became structured. |\n\n`retryable` describes the condition, not what Hedra did: every failed batch is requeued until the drain auto-disables, so it answers whether fixing the destination and re-enabling is likely to help. The `message` is a fixed summary \u2014 your destination's URL, headers, credentials, and response body are never echoed back, so treat your own logs, not this field, as the record of what your destination returned.\n\n`disabled_reason` answers a different question and stays its own small vocabulary: `consecutive_failures` when five batches in a row failed, `disabled_by_user` when you turned the drain off, `api_key_revoked` when you revoked or deleted the API key that last changed the drain."
+      "description": "Stream signed job lifecycle logs to HTTPS destinations.\n\n**Why the last batch failed.** `last_error` is the same error envelope a failed job returns from `GET /jobs/{job_id}`, not a free-text diagnostic. It is null until a batch fails and is cleared again on the next success. Its `code` comes from the one error vocabulary this API uses, narrowed for drain delivery to this set:\n\n| `code` | Means |\n| --- | --- |\n| `DEADLINE_EXCEEDED` | Your destination did not respond before the delivery timeout. |\n| `UNAVAILABLE` | Your destination could not be reached (DNS, TLS, or connection failure) or answered `5xx` \u2014 or redirected, which is never followed. |\n| `RESOURCE_EXHAUSTED` | Your destination answered `429`. |\n| `UNAUTHORIZED` | Your destination answered `401`. |\n| `PERMISSION_DENIED` | Your destination answered `403`. |\n| `NOT_FOUND` | Your destination answered `404`. |\n| `INVALID_ARGUMENT` | Your destination answered some other `4xx`. |\n| `FAILED_PRECONDITION` | The URL is not a permitted or valid log drain target \u2014 for example, it is malformed or resolves to a blocked address range. Fix the URL; retrying will not help. |\n| `INTERNAL` | Hedra could not prepare the batch (for example, an unavailable or mismatched secret cipher). This is a problem on Hedra's side, does not count toward the five consecutive failures, and retries until the rows expire. |\n| `UNKNOWN` | No classification is available, including for drains that last failed before this field became structured. |\n\n`retryable` describes the condition, not what Hedra did: destination failures are requeued until the drain auto-disables after five consecutive failures, while Hedra-side `INTERNAL` preparation failures retry without disabling the drain until the rows expire, so it answers whether fixing the destination and re-enabling is likely to help. The `message` is a fixed summary \u2014 your destination's URL, headers, credentials, and response body are never echoed back, so treat your own logs, not this field, as the record of what your destination returned.\n\n`disabled_reason` answers a different question and stays its own small vocabulary: `consecutive_failures` when five batches in a row failed, `disabled_by_user` when you turned the drain off, `api_key_revoked` when you revoked or deleted the API key that last changed the drain."
     },
     {
       "name": "Access",
