@@ -24,27 +24,50 @@
       "anchors": [
         {
           "anchor": "Support",
-          "icon": "headset",
+          "icon": {
+            "name": "headset",
+            "style": "regular"
+          },
           "href": "https://www.hedra.com/support"
         },
         {
           "anchor": "Community",
-          "icon": "discord",
+          "icon": {
+            "name": "brand-discord",
+            "style": "regular"
+          },
           "href": "https://discord.com/invite/KXeUUa6cXD"
         },
         {
-          "anchor": "Models",
-          "icon": "layout-grid",
+          "anchor": "Sandboxes in Console",
+          "icon": {
+            "name": "cpu",
+            "style": "regular"
+          },
+          "href": "https://www.hedra.com/develop/sandboxes"
+        },
+        {
+          "anchor": "Model APIs in Console",
+          "icon": {
+            "name": "layout-grid",
+            "style": "regular"
+          },
           "href": "https://www.hedra.com/develop/models"
         },
         {
           "anchor": "Console",
-          "icon": "layout-dashboard",
+          "icon": {
+            "name": "layout-dashboard",
+            "style": "regular"
+          },
           "href": "https://www.hedra.com/develop"
         },
         {
           "anchor": "MCP server",
-          "icon": "plug",
+          "icon": {
+            "name": "plug",
+            "style": "regular"
+          },
           "href": "/pages/developer/v3/mcp"
         }
       ]
@@ -52,23 +75,37 @@
     "products": [
       {
         "product": "Developer platform",
-        "description": "Multimodal inference and post-training",
+        "description": "CPU and GPU sandboxes, Model APIs, and post-training",
         "icon": "code",
         "groups": [
           {
             "group": "Start here",
             "pages": [
               "index",
-              "pages/developer/v3/quickstart",
               "pages/developer/v3/platform",
+              "pages/developer/v3/mechanistic-interpretability",
               "pages/developer/v3/mcp",
               "pages/developer/v3/authentication",
               "pages/developer/v3/billing"
             ]
           },
           {
-            "group": "Managed inference",
+            "group": "Sandboxes",
             "pages": [
+              "pages/developer/v3/sandboxes",
+              "pages/developer/v3/sandbox-cpu",
+              "pages/developer/v3/sandbox-gpu",
+              "pages/developer/v3/sandbox-evaluation",
+              "pages/developer/v3/sandbox-resources",
+              "pages/developer/v3/sandbox-api",
+              "pages/developer/v3/environment-variables",
+              "pages/developer/v3/sandbox-cli"
+            ]
+          },
+          {
+            "group": "Model APIs",
+            "pages": [
+              "pages/developer/v3/quickstart",
               "pages/developer/v3/model-catalog",
               "pages/developer/v3/chat-completions",
               "pages/developer/v3/model-jobs",
@@ -93,8 +130,7 @@
             "group": "SDKs and tools",
             "pages": [
               "pages/developer/v3/sdks",
-              "pages/developer/v3/coding-agents",
-              "pages/developer/v3/sandbox-cli"
+              "pages/developer/v3/coding-agents"
             ]
           },
           {
@@ -115,7 +151,6 @@
               {
                 "group": "Run a model",
                 "pages": [
-                  "POST /models/dreamina-31",
                   "POST /models/elevenlabs-audio-isolation",
                   "POST /models/elevenlabs-english-sts-v2",
                   "POST /models/elevenlabs-flash-multilingual-v2",
@@ -125,38 +160,34 @@
                   "POST /models/elevenlabs-music",
                   "POST /models/elevenlabs-sound-effects",
                   "POST /models/elevenlabs-v3",
+                  "POST /models/elevenlabs-v4",
                   "POST /models/elevenlabs-voice-clone",
-                  "POST /models/eyeline-id-relight",
-                  "POST /models/eyeline-id-restyle",
                   "POST /models/flux-11-pro",
                   "POST /models/flux-11-ultra",
                   "POST /models/flux-3",
+                  "POST /models/flux-3-image",
+                  "POST /models/flux-3-image-klein",
                   "POST /models/flux-3-video-upscaler-creative",
                   "POST /models/flux-3-video-upscaler-precise",
                   "POST /models/flux-dev",
-                  "POST /models/flux-kontext-max",
-                  "POST /models/flux-kontext-pro",
-                  "POST /models/flux2-flex",
+                  "POST /models/flux-kontext",
+                  "POST /models/flux2",
                   "POST /models/flux2-klein-9b",
-                  "POST /models/flux2-max",
-                  "POST /models/flux2-pro",
                   "POST /models/gemini-omni-flash",
                   "POST /models/gemini-omni-flash-11",
+                  "POST /models/gemini-omni-flash-12",
                   "POST /models/gpt-image-15",
                   "POST /models/gpt-image-2",
                   "POST /models/gpt-image-2.5-flare",
                   "POST /models/gpt-image-2.5-sunburst",
                   "POST /models/grok-imagine",
                   "POST /models/grok-imagine-20",
-                  "POST /models/grok-video",
                   "POST /models/happy-horse",
+                  "POST /models/happy-wan",
+                  "POST /models/happy-wan-prime",
                   "POST /models/hidream-o1-image",
-                  "POST /models/ideogram-v2",
                   "POST /models/ideogram-v4",
-                  "POST /models/imagen3",
-                  "POST /models/imagen4",
-                  "POST /models/kling-16",
-                  "POST /models/kling-21-master",
+                  "POST /models/ideogram-v4-5",
                   "POST /models/kling-25-turbo",
                   "POST /models/kling-26-motion-control",
                   "POST /models/kling-26-pro",
@@ -166,12 +197,20 @@
                   "POST /models/kling-o3-reference",
                   "POST /models/kling-v3",
                   "POST /models/kling-v3-motion-control",
+                  "POST /models/kling-v4",
+                  "POST /models/kling-v4-edit",
+                  "POST /models/kling-v4-flash",
+                  "POST /models/kling-v4-flash-edit",
+                  "POST /models/kling-v45-preview",
                   "POST /models/krea-2",
+                  "POST /models/krea-3",
                   "POST /models/ltx-2-3",
                   "POST /models/ltx-2-5",
                   "POST /models/luma-ray-32",
+                  "POST /models/magi-2",
                   "POST /models/mai-image-2-5",
                   "POST /models/minimax-h3",
+                  "POST /models/minimax-h3-max",
                   "POST /models/minimax-h3-max-camera-controls",
                   "POST /models/minimax-h3-max-turbo",
                   "POST /models/minimax-hailuo-02",
@@ -179,26 +218,26 @@
                   "POST /models/minimax-speech-25-hd-preview",
                   "POST /models/minimax-speech-25-turbo-preview",
                   "POST /models/muse-image",
+                  "POST /models/muse-video-2",
                   "POST /models/nano-banana",
                   "POST /models/nano-banana-2",
+                  "POST /models/nano-banana-2.1",
+                  "POST /models/nano-banana-3",
                   "POST /models/nano-banana-pro",
                   "POST /models/omnihuman-15",
+                  "POST /models/omnihuman-20",
                   "POST /models/pixverse-v6",
                   "POST /models/qwen-image-2",
+                  "POST /models/qwen-image-2-1",
                   "POST /models/recraft-v3",
-                  "POST /models/reve-21",
-                  "POST /models/reve-21-edit",
-                  "POST /models/reve-21-remix",
                   "POST /models/sana",
-                  "POST /models/seedance-15-pro",
                   "POST /models/seedance-20",
-                  "POST /models/seedance-20-mini",
                   "POST /models/seedance-25",
                   "POST /models/seedream-40",
                   "POST /models/seedream-45",
                   "POST /models/seedream-50-lite",
                   "POST /models/seedream-50-pro",
-                  "POST /models/sora-2-pro",
+                  "POST /models/seedream-55",
                   "POST /models/topaz-image-upscaler",
                   "POST /models/topaz-image-upscaler-transparency",
                   "POST /models/topaz-image-upscaler-wonder",
@@ -207,15 +246,25 @@
                   "POST /models/topaz-video-upscaler-starlight-fast",
                   "POST /models/topaz-video-upscaler-starlight-hq",
                   "POST /models/topaz-video-upscaler-starlight-precise",
+                  "POST /models/veed-fabric-20",
+                  "POST /models/veed-fabric-h3",
                   "POST /models/veed-video-background-removal",
-                  "POST /models/veo-2",
                   "POST /models/veo-3",
                   "POST /models/veo-31",
                   "POST /models/vidu-q3",
                   "POST /models/vidu-q3-reference",
                   "POST /models/wan-2-7",
                   "POST /models/wan-3-0",
-                  "POST /models/{model}"
+                  "POST /models/flux-kontext-max",
+                  "POST /models/flux-kontext-pro",
+                  "POST /models/flux2-flex",
+                  "POST /models/flux2-max",
+                  "POST /models/flux2-pro",
+                  "POST /models/seedance-20-mini",
+                  "POST /models/{model}",
+                  "POST /chat/completions",
+                  "POST /responses",
+                  "POST /anthropic/v1/messages"
                 ]
               },
               {
@@ -235,6 +284,7 @@
                 "pages": [
                   "GET /jobs",
                   "GET /jobs/{job_id}",
+                  "DELETE /jobs/{job_id}",
                   "GET /jobs/{job_id}/status",
                   "GET /jobs/{job_id}/logs",
                   "GET /jobs/{job_id}/stream"
@@ -282,7 +332,37 @@
                 "pages": [
                   "GET /balance",
                   "GET /usage",
-                  "GET /transactions"
+                  "GET /transactions",
+                  "GET /discounts"
+                ]
+              },
+              {
+                "group": "Sandboxes",
+                "pages": [
+                  "GET /sandboxes/gpu-prices",
+                  "GET /sandboxes/gpus",
+                  "GET /sandboxes/quota",
+                  "GET /sandboxes/secrets",
+                  "POST /sandboxes/secrets",
+                  "DELETE /sandboxes/secrets/{name}",
+                  "GET /sandboxes/environment-variables",
+                  "POST /sandboxes/environment-variables",
+                  "GET /sandboxes/environment-variables/{name}",
+                  "DELETE /sandboxes/environment-variables/{name}",
+                  "GET /sandboxes/capacity-reservation",
+                  "POST /sandboxes/signing-key/rotate",
+                  "POST /sandboxes",
+                  "GET /sandboxes",
+                  "GET /sandboxes/{sandbox}",
+                  "PATCH /sandboxes/{sandbox}",
+                  "POST /sandboxes/{sandbox}/stop",
+                  "POST /sandboxes/{sandbox}/restart",
+                  "POST /sandboxes/{sandbox}/pause",
+                  "POST /sandboxes/{sandbox}/resume",
+                  "GET /sandboxes/{sandbox}/logs",
+                  "GET /sandboxes/{sandbox}/events",
+                  "POST /sandboxes/{sandbox}/session",
+                  "POST /sandboxes/{sandbox}/endpoint-token"
                 ]
               }
             ]
@@ -765,6 +845,14 @@
       "destination": "https://www.hedra.com/support"
     },
     {
+      "source": "/pages/app/content-creation",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
+      "source": "/pages/app/content-creation.md",
+      "destination": "https://www.hedra.com/support"
+    },
+    {
       "source": "/pages/getting_started/quickstart",
       "destination": "/pages/developer/v3/quickstart"
     },
@@ -829,7 +917,7 @@
       "autogenerate": false
     }
   },
-  "description": "Hedra provides post-training and inference for real-world AI. Start building with the v3 API, then explore model adaptation and deployment options.",
+  "description": "Run custom code in CPU and GPU sandboxes, call hosted Model APIs, and explore post-training and deployment on Hedra.",
   "feedback": {
     "thumbs": true,
     "edits": false,

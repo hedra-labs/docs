@@ -1,11 +1,20 @@
 ---
+icon:
+  name: "credit-card"
+  style: "regular"
 title: "Pricing and API billing"
-description: "Estimate inference costs, fund the USD API wallet, and inspect v3 usage and job charges."
+description: "Estimate sandbox and inference costs, fund the USD API wallet, and inspect v3 usage and job charges."
 ---
 
 v3 uses a prepaid API wallet in US dollars. Add funds in the
 [developer console](https://www.hedra.com/develop/billing). Studio subscription
 credits are separate; they do not fund v3 jobs.
+
+## Sandbox costs
+
+[CPU and GPU sandboxes](/pages/developer/v3/sandbox-resources) use the API wallet for pay-as-you-go compute.
+Check the CPU and memory rates or run `hedra-cli sandbox gpus` for workspace GPU prices.
+Use `hedra-cli sandbox get --sandbox NAME` to inspect charges for a running sandbox.
 
 ## Estimate before submitting
 

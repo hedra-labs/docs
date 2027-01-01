@@ -1,54 +1,54 @@
 ---
+icon:
+  name: "home"
+  style: "regular"
 title: "Build with Hedra"
 sidebarTitle: "Overview"
-description: "Hedra provides post-training and inference for real-world AI. Start building with the v3 API."
+description: "Hedra provides compute, inference, and post-training for multimodal and physical AI. Run your own code in a sandbox or call a hosted model."
 ---
 
-Hedra helps teams adapt models to their workloads, optimize inference, and serve models in production. See [how Hedra works](https://www.hedra.com/company).
-
-Start with managed inference through the **v3 API**. Choose a quickstart below;
-each walks you through creating an API key, funding your API wallet, and making
-your first request.
-
 <CardGroup cols={2}>
-  <Card title="Understand images and reason" icon="code" href="/pages/developer/v3/quickstart">
-    Send an image and a question. Read the answer directly from the chat API response.
+  <Card title="Run code on CPU" icon="terminal" href="/pages/developer/v3/sandbox-cpu">
+    Open a Python shell, test an agent tool, or score a batch of predictions.
   </Card>
-  <Card title="Generate images, video, or audio" icon="layout-grid" href="/pages/developer/v3/model-jobs">
-    Submit a model job, follow its progress, and retrieve the output.
+  <Card title="Run code on GPU" icon="cpu" href="/pages/developer/v3/sandbox-gpu">
+    Choose a GPU, start a container, and run a PyTorch calculation.
+  </Card>
+  <Card title="Language and vision" icon="code" href="/pages/developer/v3/quickstart">
+    Ask a question about an image with the OpenAI-compatible API.
+  </Card>
+  <Card title="Generate media" icon="layout-grid" href="/pages/developer/v3/model-jobs">
+    Submit an image, video, or audio job and retrieve the result.
   </Card>
 </CardGroup>
 
-Choose a model and check its inputs, limits, and pricing in the
-[model catalog](/pages/developer/v3/model-catalog). To use Hedra from an assistant
-or your terminal, start with [MCP setup](/pages/developer/v3/mcp) or
-[SDKs and developer tools](/pages/developer/v3/sdks).
+## Build an evaluation
 
-## Docs and console
+Suppose you're testing whether a video model can move one robot arm while a second
+arm stays still. A good evaluation checks both parts of the instruction.
 
-Use these docs for integration guides, examples, and the API reference.
-[Open the console](https://www.hedra.com/develop) to try models, inspect jobs,
-and manage API access and billing. To start an integration,
-[get an API key](https://www.hedra.com/develop/api-keys).
+1. [Generate videos](/pages/developer/v3/generate-video) with a consistent set of prompts. Save each job ID alongside its prompt.
+2. Review the clips. Record whether the requested arm moved and whether the other arm stayed still. Count a clip as successful only when both checks pass.
+3. [Score the results on CPU](/pages/developer/v3/sandbox-evaluation) with one CSV row per clip. Use `expected,actual` as the header and `pass,fail` for a clip that missed either check. If you use a vision model to review frames, [run your own evaluator on GPU](/pages/developer/v3/sandbox-gpu).
 
-## From inference to post-training
+What if the model keeps moving both arms? See how Hedra used
+[mechanistic interpretability](/pages/developer/v3/mechanistic-interpretability)
+to trace a similar failure to specific attention heads and test a fix.
 
-Hedra's research and infrastructure connect model adaptation, evaluation, and
-deployment for real-world workloads. For physical AI models, bringing your own
-model, or deploying on your own infrastructure, start with
-[Platform and availability](/pages/developer/v3/platform) and
-[deployment options](https://www.hedra.com/inference).
+## Choose your tools
 
-World Model Runtime is Hedra's engine for multimodal workloads. Hedra Training connects
-model adaptation and evaluation with deployment. GPU Sandboxes provide isolated
-compute for custom code and pipelines.
+| Goal | Start here |
+| --- | --- |
+| Run your own container | [Sandboxes](/pages/developer/v3/sandboxes) · [CLI reference](/pages/developer/v3/sandbox-cli) · [REST API](/pages/developer/v3/sandbox-api) |
+| Call a hosted model | [Model catalog](/pages/developer/v3/model-catalog) · [SDKs](/pages/developer/v3/sdks) · [Chain generations](/pages/developer/v3/chain-generations) |
+| Connect an assistant | [MCP server](/pages/developer/v3/mcp) · [Coding agents](/pages/developer/v3/coding-agents) |
+| Adapt or deploy your own model | [Platform and availability](/pages/developer/v3/platform) · [Talk to engineering](https://www.hedra.com/enterprise) |
 
-Training and GPU Sandboxes are currently **research previews**. See
-[Hedra's platform overview](https://www.hedra.com/) or
-[contact the engineering team](https://www.hedra.com/enterprise) to discuss access
-and supported workloads.
+## Access and billing
 
-## Existing integrations
+Manage [API keys](/pages/developer/v3/authentication) and workspace access in the
+[console](https://www.hedra.com/develop). Pay-as-you-go sandboxes and Model APIs
+share an [API wallet](/pages/developer/v3/billing). Hardware availability varies by workspace.
 
 For help moving an existing v2 integration to v3,
 [request the migration guide from Hedra Support](https://www.hedra.com/support).
